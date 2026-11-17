@@ -1,0 +1,34 @@
+[package]
+name = "youtube-music-lyrics-overlay"
+version = "0.1.0"
+description = "Tauri overlay for YouTube Music lyrics with transparent always-on-top window and click-through support."
+authors = ["Lau Wei Zhong"]
+edition = "2021"
+
+[build-dependencies]
+tauri-build = { version = "2.0.0", features = [] }
+
+[dependencies]
+tauri = { version = "2.0.0", features = ["tray-icon"] }
+tauri-plugin-global-shortcut = "2.0.0"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+tokio = { version = "1", features = ["full"] }
+tokio-tungstenite = { version = "0.24", features = ["connect"] }
+futures-util = "0.3"
+reqwest = { version = "0.12", features = ["json"] }
+regex = "1.10"
+rand = "0.8"
+base64 = "0.22"
+flate2 = "1.0"
+aes = "0.8"
+cbc = { version = "0.1", features = ["alloc"] }
+rsa = { version = "0.9", features = ["pem"] }
+windows = { version = "0.58", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Gdi",
+    "Win32_UI_WindowsAndMessaging",
+    "Win32_System_Threading",
+    "Win32_System_Diagnostics_ToolHelp",
+    "Win32_Security",
+] }

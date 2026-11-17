@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title id="page-title">歌词悬浮窗 - 共享副屏</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Oswald:wght@500;700&display=swap" rel="stylesheet">
+  <script src="libs/qrcode.min.js"></script>
+  <style>
+    :root {
+      --bg-dark: #121318;
+      --card-bg: rgba(255, 255, 255, 0.05);
+      --card-border: rgba(255, 255, 255, 0.1);
+      --accent: #00f2fe;
+      --accent-gradient: linear-gradient(135deg, #00f2fe 0%, #4facfe 100%);
+      --accent-hover: #4facfe;
+      --text-main: #f0f3f6;
+      --text-sub: #9aa2b1;
+      --input-bg: rgba(0, 0, 0, 0.35);
+      --input-border: rgba(255, 255, 255, 0.15);
+      --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    html, body {
+      background-color: var(--bg-dark) !important;
+      background-image: 
+        radial-gradient(circle at 15% 15%, rgba(0, 242, 254, 0.08) 0%, transparent 40%),
+        radial-gradient(circle at 85% 85%, rgba(79, 172, 254, 0.08) 0%, transparent 40%) !important;
+      color: var(--text-main);
+      font-family: var(--font-family);
+      font-size: 14px;
+      line-height: 1.5;
+      padding-bottom: 24px;
+      overflow-x: hidden;
+      overflow-y: auto;
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 3px;
+    }
+
+    .container {
+      max-width: 440px;
+      margin: 0 auto;
+      padding: 24px 20px 10px;
+    }
+
+    .header {
+      margin-bottom: 20px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--card-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .header-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: var(--accent-gradient);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      color: #000;
+      box-shadow: 0 4px 14px rgba(0, 242, 254, 0.3);
+      flex-shrink: 0;
+    }
+
+    .header-title-box h1 {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+    }
+
+    .header-title-box p {
+      font-size: 12px;
+      color: var(--text-sub);
+    }
+
+    .lang-pill-btn {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--card-border);
+      color: var(--accent);
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.2s ease;
+      flex-shrink: 0;
+    }
+    .lang-pill-btn:hover {
+      background: rgba(0, 242, 254, 0.15);
+      border-color: rgba(0, 242, 254, 0.4);
+    }
+
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 16px 18px;
+      margin-bottom: 16px;
+      backdrop-filter: blur(12px);
+    }
+
+    /* Network Switch Tabs */
+    .tab-pills {
+      display: flex;
+      background: rgba(0, 0, 0, 0.45);
+      border-radius: 10px;
+      padding: 4px;
+      gap: 6px;
+      margin-bottom: 16px;
+    }
+
+    .tab-pill {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: var(--text-sub);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 8px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      text-align: center;
+    }
+
+    .tab-pill.active {
+      background: var(--accent-gradient);
+      color: #08090c;
+      box-shadow: 0 4px 12px rgba(0, 242, 254, 0.25);
+    }
+
+    /* QR Code Display */
+    .qr-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 0;
+    }
+
+    .qr-box {
+      background: #ffffff;
+      padding: 14px;
+      border-radius: 14px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 178px;
+      height: 178px;
+    }
+
+    .qr-box img,
+    .qr-box canvas {
+      width: 150px !important;
+      height: 150px !important;
+      display: block;
+    }
+
+    .qr-hint {
+      font-size: 12px;
+      color: var(--text-sub);
+      text-align: center;
+    }
+
+    /* Room Badge Row */
+    .room-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--input-bg);
+      border: 1px solid var(--card-border);
+      padding: 10px 14px;
+      border-radius: 10px;
+      margin-bottom: 14px;
+    }
+
+    .room-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .room-label {
+      font-size: 12px;
+      color: var(--text-sub);
+    }
+
+    .room-code {
+      font-family: 'Oswald', monospace;
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--accent);
+      letter-spacing: 2px;
+    }
+
+    .refresh-btn {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--card-border);
+      color: var(--text-main);
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      transition: all 0.2s ease;
+    }
+
+    .refresh-btn:hover {
+      background: rgba(255, 255, 255, 0.18);
+      transform: rotate(90deg);
+    }
+
+    .status-badge {
+      font-size: 12px;
+      color: #00ff88;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 600;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #00ff88;
+      box-shadow: 0 0 8px #00ff88;
+    }
+
+    /* URL Copy Bar */
+    .url-bar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .url-input {
+      flex: 1;
+      background: var(--input-bg);
+      border: 1px solid var(--input-border);
+      border-radius: 10px;
+      color: var(--text-main);
+      font-size: 12px;
+      padding: 10px 12px;
+      font-family: 'Consolas', 'Segoe UI', monospace;
+      outline: none;
+      min-width: 0;
+    }
+
+    .copy-btn {
+      background: var(--accent-gradient);
+      color: #08090c;
+      border: none;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 0 16px;
+      cursor: pointer;
+      transition: transform 0.15s ease, filter 0.15s ease;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .copy-btn:hover {
+      filter: brightness(1.1);
+    }
+    .copy-btn:active {
+      transform: scale(0.95);
+    }
+
+    /* Toast */
+    #toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(50px);
+      background: rgba(0, 0, 0, 0.88);
+      border: 1px solid var(--accent);
+      color: #fff;
+      padding: 8px 18px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+      opacity: 0;
+      transition: all 0.25s cubic-bezier(0.2, 0.9, 0.25, 1);
+      pointer-events: none;
+      z-index: 999;
+    }
+    #toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div class="header-left">
+        <div class="header-icon">📱</div>
+        <div class="header-title-box">
+          <h1 id="share-header-title">无线共享副屏</h1>
+          <p id="share-header-desc">手机/平板扫码秒连 · 自动全屏 · 屏幕常亮</p>
+        </div>
+      </div>
+      <button id="btn-lang-toggle" class="lang-pill-btn" title="Switch Language / 切换语言">🌐 <span id="lang-btn-text">English</span></button>
+    </div>
+
+    <!-- Network Mode Switch -->
+    <div class="tab-pills">
+      <button id="tab-cloud" class="tab-pill active">🌐 无论任何网络 (4G/5G/任意Wi-Fi)</button>
+      <button id="tab-lan" class="tab-pill">🏠 本地局域网 (同Wi-Fi)</button>
+    </div>
+
+    <!-- QR & Room Card -->
+    <div class="card">
+      <div class="qr-container">
+        <div id="qrcode-box" class="qr-box"></div>
+        <div id="share-qr-hint" class="qr-hint">使用手机微信、相机或系统浏览器扫码直达</div>
+      </div>
+
+      <div class="room-row">
+        <div class="room-box">
+          <span id="share-room-label" class="room-label">房间号</span>
+          <span id="room-code-display" class="room-code">------</span>
+          <button id="btn-refresh-room" class="refresh-btn" title="更换新房间号">🔄</button>
+        </div>
+        <div class="status-badge">
+          <span class="status-dot"></span> <span id="share-status-text">云端就绪</span>
+        </div>
+      </div>
+
+      <div class="url-bar">
+        <input type="text" id="share-url-text" class="url-input" readonly value="" />
+        <button id="btn-copy-url" class="copy-btn"><span id="share-copy-text">📋 复制链接</span></button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+
+  <script>
+    const CLOUD_URL_BASE = 'https://tarry-dugout-jv889.ship.place/';
+    let currentMode = 'cloud';
+    let localIp = '127.0.0.1';
+    let roomId = localStorage.getItem('ytlyrics-share-room');
+
+    if (!roomId || roomId.length !== 6) {
+      roomId = Math.floor(100000 + Math.random() * 900000).toString();
+      localStorage.setItem('ytlyrics-share-room', roomId);
+    }
+
+    const SHARE_I18N = {
+      zh: {
+        page_title: "歌词悬浮窗 - 共享副屏",
+        header_title: "无线共享副屏",
+        header_desc: "手机/平板扫码秒连 · 自动全屏 · 屏幕常亮",
+        tab_cloud: "🌐 无论任何网络 (4G/5G/任意Wi-Fi)",
+        tab_lan: "🏠 本地局域网 (同Wi-Fi)",
+        qr_hint: "使用手机微信、相机或系统浏览器扫码直达",
+        room_label: "房间号",
+        refresh_title: "更换新房间号",
+        status_cloud: "云端就绪",
+        status_lan: "局域网就绪",
+        copy_btn: "📋 复制链接",
+        lang_btn: "English",
+        toast_room: (id) => '🔄 已更换房间号: ' + id,
+        toast_copied: '✅ 链接已复制到剪贴板！'
+      },
+      en: {
+        page_title: "Lyrics Overlay - Wireless Second Screen",
+        header_title: "Wireless Second Screen",
+        header_desc: "Connect via phone/tablet · Auto Fullscreen · Screen Keep-Awake",
+        tab_cloud: "🌐 Any Network (4G/5G/Any Wi-Fi)",
+        tab_lan: "🏠 Local Network (Same Wi-Fi)",
+        qr_hint: "Scan with camera, browser, or QR app to connect",
+        room_label: "Room ID",
+        refresh_title: "Generate New Room ID",
+        status_cloud: "Cloud Ready",
+        status_lan: "LAN Ready",
+        copy_btn: "📋 Copy Link",
+        lang_btn: "中文",
+        toast_room: (id) => '🔄 Room updated: ' + id,
+        toast_copied: '✅ Link copied to clipboard!'
+      }
+    };
+
+    let currentLang = localStorage.getItem('app-language') || 'zh';
+
+    function applyShareLanguage(lang) {
+      currentLang = lang;
+      const dict = SHARE_I18N[lang] || SHARE_I18N.zh;
+
+      document.getElementById('page-title').textContent = dict.page_title;
+      document.getElementById('share-header-title').textContent = dict.header_title;
+      document.getElementById('share-header-desc').textContent = dict.header_desc;
+      document.getElementById('tab-cloud').textContent = dict.tab_cloud;
+      document.getElementById('tab-lan').textContent = dict.tab_lan;
+      document.getElementById('share-qr-hint').textContent = dict.qr_hint;
+      document.getElementById('share-room-label').textContent = dict.room_label;
+      document.getElementById('btn-refresh-room').title = dict.refresh_title;
+      document.getElementById('share-status-text').textContent = (currentMode === 'lan') ? dict.status_lan : dict.status_cloud;
+      document.getElementById('share-copy-text').textContent = dict.copy_btn;
+      document.getElementById('lang-btn-text').textContent = dict.lang_btn;
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2000);
+    }
+
+    function getShareUrl() {
+      if (currentMode === 'lan') {
+        return `http://${localIp}:23333/?room=${roomId}&lang=${currentLang}`;
+      }
+      return `${CLOUD_URL_BASE}?room=${roomId}&lang=${currentLang}`;
+    }
+
+    function updateUi() {
+      document.getElementById('room-code-display').textContent = roomId;
+      const url = getShareUrl();
+      document.getElementById('share-url-text').value = url;
+
+      const qrBox = document.getElementById('qrcode-box');
+      qrBox.innerHTML = '';
+      try {
+        if (window.QRCode) {
+          new window.QRCode(qrBox, {
+            text: url,
+            width: 150,
+            height: 150,
+            colorDark: '#000000',
+            colorLight: '#ffffff',
+            correctLevel: window.QRCode.CorrectLevel.M
+          });
+        }
+      } catch (err) {
+        console.warn('QRCode render error:', err);
+      }
+    }
+
+    document.getElementById('tab-cloud').addEventListener('click', () => {
+      currentMode = 'cloud';
+      document.getElementById('tab-cloud').classList.add('active');
+      document.getElementById('tab-lan').classList.remove('active');
+      applyShareLanguage(currentLang);
+      updateUi();
+    });
+
+    document.getElementById('tab-lan').addEventListener('click', () => {
+      currentMode = 'lan';
+      document.getElementById('tab-lan').classList.add('active');
+      document.getElementById('tab-cloud').classList.remove('active');
+      applyShareLanguage(currentLang);
+      updateUi();
+    });
+
+    document.getElementById('btn-refresh-room').addEventListener('click', () => {
+      roomId = Math.floor(100000 + Math.random() * 900000).toString();
+      localStorage.setItem('ytlyrics-share-room', roomId);
+      const dict = SHARE_I18N[currentLang] || SHARE_I18N.zh;
+      showToast(dict.toast_room(roomId));
+      updateUi();
+    });
+
+    document.getElementById('btn-copy-url').addEventListener('click', () => {
+      const input = document.getElementById('share-url-text');
+      const dict = SHARE_I18N[currentLang] || SHARE_I18N.zh;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(input.value).then(() => {
+          showToast(dict.toast_copied);
+        });
+      } else {
+        input.select();
+        document.execCommand('copy');
+        showToast(dict.toast_copied);
+      }
+    });
+
+    document.getElementById('btn-lang-toggle').addEventListener('click', () => {
+      const nextLang = currentLang === 'zh' ? 'en' : 'zh';
+      localStorage.setItem('app-language', nextLang);
+      localStorage.setItem('lyrics-settings-updated', Date.now().toString());
+      applyShareLanguage(nextLang);
+      updateUi();
+    });
+
+    window.addEventListener('storage', (e) => {
+      const lang = localStorage.getItem('app-language') || 'zh';
+      if (lang !== currentLang) {
+        applyShareLanguage(lang);
+        updateUi();
+      }
+    });
+
+    // Detect LAN IP if bridge available
+    if (window.__TAURI__ && window.__TAURI__.core && window.__TAURI__.core.invoke) {
+      window.__TAURI__.core.invoke('get_lan_ip').then(ip => {
+        if (ip && ip !== '127.0.0.1') {
+          localIp = ip;
+          if (currentMode === 'lan') updateUi();
+        }
+      }).catch(() => {});
+    }
+
+    applyShareLanguage(currentLang);
+    updateUi();
+  </script>
+</body>
+</html>

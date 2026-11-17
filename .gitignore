@@ -1,0 +1,59 @@
+# Rust / Cargo build artifacts
+target/
+src-tauri/target/
+**/*.rs.bk
+Cargo.lock.orig
+
+# Node dependencies
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# Tauri generated bundles & executables
+src-tauri/gen/
+*.exe
+*.dll
+*.pdb
+*.msi
+*.app
+*.dmg
+*.deb
+*.rpm
+
+# Lyric cache & temporary data
+cache/
+cache/*
+lyrics-cache/
+.cache/
+scratch/
+
+# Runtime logs
+*.log
+run_log.txt
+out.txt
+app_stdout.log
+app_stderr.log
+stderr.txt
+stdout.txt
+
+# Local secrets & API keys
+*api-key*
+*token*
+.env
+.env.*
+
+# Operating System files
+.DS_Store
+Thumbs.db
+ehthumbs.db
+[Dd]esktop.ini
+$RECYCLE.BIN/
+
+# IDE / Editor settings
+.vscode/
+.idea/
+*.swp
+*.swo
+*~

@@ -1,0 +1,3848 @@
+:root {
+  --primary-glow: #00f2fe;
+  --text-primary: #ffffff;
+  --text-secondary: rgba(255, 255, 255, 0.6);
+  --glass-bg: rgba(15, 23, 42, 0.45);
+  --glass-border: rgba(255, 255, 255, 0.1);
+  --glass-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+  --locked-bg-opacity: 0;
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "SF Pro Rounded", "PingFang SC", "Hiragino Sans GB", "MiSans", "HarmonyOS Sans SC", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+  --font-body: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  overflow: hidden;
+}
+
+html {
+  background: transparent;
+}
+
+body {
+  background: transparent !important;
+  -webkit-app-region: no-drag !important;
+}
+
+body.unlocked #drag-region {
+  -webkit-app-region: drag;
+  cursor: grab;
+}
+
+body.unlocked #app {
+  cursor: grab;
+}
+
+body.unlocked #app:active {
+  cursor: grabbing;
+}
+
+body.unlocked #top-bar {
+  -webkit-app-region: no-drag !important;
+}
+
+body.unlocked #settings-panel,
+body.unlocked .top-controls,
+body.unlocked .icon-button,
+body.unlocked .color-picker-wrapper,
+body.unlocked select,
+body.unlocked input,
+body.unlocked button,
+body.unlocked #left-actions,
+body.unlocked .lrclib-button,
+body.unlocked .next-button,
+body.unlocked .mini-ctrl-btn,
+body.unlocked #mini-progress-box,
+body.unlocked .lyric-line {
+  -webkit-app-region: no-drag !important;
+  pointer-events: auto !important;
+  cursor: pointer !important;
+}
+
+/* ═══════════════════════════════════════════════════
+   #app — the VISUAL container (rounded, styled)
+   ═══════════════════════════════════════════════════ */
+#app {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  border-radius: 20px;
+  overflow: hidden;
+  transition: all 0.4s ease;
+  box-sizing: border-box;
+  /* Default: fully transparent when locked with opacity 0 */
+  background: rgba(0, 0, 0, var(--locked-bg-opacity));
+}
+
+/* ── Solid (Classic) — clean flat dark overlay ────── */
+body.solid-style #app {
+  background: rgba(10, 10, 15, var(--locked-bg-opacity));
+}
+
+/* ── Glassmorphism — frosted glass simulation ─────── */
+body.glass-style #app {
+  background:
+    linear-gradient(135deg,
+      rgba(255, 255, 255, calc(0.08 * var(--locked-bg-opacity))) 0%,
+      rgba(140, 160, 255, calc(0.05 * var(--locked-bg-opacity))) 35%,
+      rgba(255, 255, 255, calc(0.02 * var(--locked-bg-opacity))) 55%,
+      rgba(200, 180, 255, calc(0.06 * var(--locked-bg-opacity))) 100%),
+    rgba(15, 15, 30, calc(0.78 * var(--locked-bg-opacity)));
+  border: 1px solid rgba(255, 255, 255, calc(0.2 * var(--locked-bg-opacity)));
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, calc(0.15 * var(--locked-bg-opacity))),
+    inset 0 -1px 0 0 rgba(255, 255, 255, calc(0.05 * var(--locked-bg-opacity))),
+    0 8px 32px rgba(0, 0, 0, calc(0.4 * var(--locked-bg-opacity)));
+}
+
+/* ── Unlocked (Edit Mode) — always visible ────────── */
+body.unlocked #app {
+  border: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+body.unlocked.solid-style #app {
+  background: rgba(10, 10, 15, 0.55);
+}
+
+body.unlocked.glass-style #app {
+  background:
+    linear-gradient(135deg,
+      rgba(255, 255, 255, 0.1) 0%,
+      rgba(140, 160, 255, 0.06) 35%,
+      rgba(255, 255, 255, 0.03) 55%,
+      rgba(200, 180, 255, 0.08) 100%),
+    rgba(15, 15, 30, 0.65);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.18),
+    inset 0 -1px 0 0 rgba(255, 255, 255, 0.06),
+    0 8px 32px rgba(0, 0, 0, 0.45);
+}
+
+#top-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  height: 48px;
+  position: relative;
+  z-index: 20;
+  -webkit-app-region: no-drag !important;
+}
+
+#drag-region {
+  display: block;
+  flex: 1;
+  height: 100%;
+  -webkit-app-region: drag;
+  cursor: grab;
+}
+
+#drag-region:active {
+  cursor: grabbing;
+}
+
+.top-controls {
+  display: flex;
+  gap: 8px;
+  padding: 8px 12px;
+  z-index: 25;
+  margin-left: auto;
+  -webkit-app-region: no-drag !important;
+  pointer-events: auto !important;
+  transition: opacity 0.35s cubic-bezier(0.4, 0, 0.2, 1), transform 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+body.unlocked.controls-idle .top-controls {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-6px);
+}
+
+body.unlocked #top-bar:hover .top-controls,
+body.unlocked .top-controls:hover {
+  opacity: 1 !important;
+  pointer-events: auto !important;
+  transform: translateY(0) !important;
+}
+
+/* Liquid Glass Studio: iOS SuperEllipse Liquid Glass Top-Bar Buttons */
+.icon-button {
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  border: 1.2px solid rgba(255, 255, 255, 0.38);
+  background: linear-gradient(135deg,
+      rgba(255, 255, 255, 0.16) 0%,
+      rgba(255, 255, 255, 0.05) 50%,
+      rgba(160, 220, 255, 0.08) 100%);
+  backdrop-filter: blur(18px) saturate(180%) contrast(1.05) brightness(1.06);
+  -webkit-backdrop-filter: blur(18px) saturate(180%) contrast(1.05) brightness(1.06);
+  color: #ffffff;
+  font-size: 16px;
+  cursor: pointer !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  -webkit-app-region: no-drag !important;
+  pointer-events: auto !important;
+  position: relative;
+  z-index: 30;
+  box-shadow:
+    inset 0 1.2px 1.5px rgba(255, 255, 255, 0.7),
+    inset 1px 1px 2px rgba(140, 220, 255, 0.35),
+    inset -1px -1px 2px rgba(200, 160, 255, 0.22),
+    inset 0 -1px 1.5px rgba(0, 15, 40, 0.25),
+    0 4px 14px rgba(0, 0, 0, 0.28);
+  transition: all 0.2s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+.icon-button svg {
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.5));
+}
+
+.icon-button:hover {
+  background: linear-gradient(135deg,
+      rgba(255, 255, 255, 0.28) 0%,
+      rgba(255, 255, 255, 0.12) 50%,
+      rgba(180, 235, 255, 0.16) 100%);
+  border-color: rgba(255, 255, 255, 0.75);
+  transform: translateY(-2px) scale(1.06);
+  box-shadow:
+    inset 0 1.8px 2px rgba(255, 255, 255, 0.9),
+    inset 1.2px 1.2px 2.5px rgba(140, 230, 255, 0.5),
+    inset -1.2px -1.2px 2.5px rgba(210, 170, 255, 0.3),
+    0 6px 20px rgba(0, 180, 255, 0.32),
+    0 0 12px rgba(255, 255, 255, 0.2);
+}
+
+.icon-button:active {
+  transform: translateY(0) scale(0.95);
+}
+
+#lyrics-container {
+  flex: 1;
+  width: 100%;
+  height: 100%;
+  min-height: 60px;
+  overflow: hidden;
+  position: relative;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+#lyrics-scroller {
+  width: 100%;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 0px;
+  user-select: none;
+  transition: transform 650ms cubic-bezier(0.2, 0.9, 0.25, 1);
+  will-change: transform;
+  transform: translate3d(0, 0, 0);
+}
+
+.lyric-line {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  font-size: 28px;
+  line-height: 1.35;
+  color: var(--text-primary);
+  opacity: 0.68;
+  -webkit-text-stroke: 0px currentColor;
+  transform: scale(0.50) translateZ(0);
+  transform-origin: center center;
+  transition: transform 0.5s cubic-bezier(0.2, 0.9, 0.25, 1),
+    opacity 0.4s ease,
+    filter 0.4s ease;
+  will-change: transform, opacity, filter;
+  min-height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 20px;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  text-align: center;
+  max-width: 90%;
+  margin: 0 auto;
+  flex-direction: column;
+  box-sizing: border-box;
+}
+
+.lyric-primary {
+  width: 100%;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  text-align: center;
+  box-sizing: border-box;
+}
+
+.lyric-secondary {
+  font-size: 58%;
+  opacity: 0.6;
+  margin-top: 5px;
+  -webkit-text-stroke: 0px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.35;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  box-sizing: border-box;
+  width: 100% !important;
+  max-width: 100% !important;
+  text-align: center !important;
+  text-align-last: center !important;
+  display: block;
+}
+
+.lyric-line.active {
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  opacity: 1 !important;
+  transform: scale(1.0) translateZ(0);
+  filter: blur(0px);
+  transition: transform 0.45s cubic-bezier(0.2, 0.9, 0.25, 1), opacity 0.35s ease, filter 0.35s ease;
+  will-change: transform, opacity, filter;
+  min-height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 14px;
+}
+
+/* Lyrics Active and Inactive State */
+.lyric-line .word {
+  display: inline;
+  color: inherit;
+  transition: opacity 0.22s cubic-bezier(0.2, 0, 0, 1), transform 0.22s cubic-bezier(0.2, 0, 0, 1), text-shadow 0.22s ease;
+}
+
+.lyric-line.active .word {
+  opacity: 1 !important;
+  text-shadow:
+    0 0 12px rgba(255, 255, 255, 0.8),
+    0 0 24px rgba(255, 255, 255, 0.3) !important;
+}
+
+/* Syllable-level states for Apple Music style progressive lighting */
+#app:not(.theme-p5):not(.theme-p3r) .lyric-line.active .word[data-word-state="upcoming"] {
+  opacity: 0.42 !important;
+  color: rgba(255, 255, 255, 0.42) !important;
+  text-shadow: none !important;
+  transform: scale(0.98);
+  position: relative;
+  z-index: 1;
+}
+
+/* Apple Music 流光音符渐变填充（从左到右渐渐亮） */
+#app:not(.theme-p5):not(.theme-p3r) .lyric-line.active .word[data-word-state="active"] {
+  display: inline-block;
+  position: relative;
+  z-index: 5;
+  overflow: visible !important;
+  padding: 0 0.12em !important;
+  margin: 0 -0.12em !important;
+  box-sizing: content-box !important;
+  box-decoration-break: clone !important;
+  -webkit-box-decoration-break: clone !important;
+  background: linear-gradient(to right,
+      #ffffff 0%,
+      #ffffff var(--wipe-progress, 0%),
+      rgba(255, 255, 255, 0.42) var(--wipe-progress, 0%),
+      rgba(255, 255, 255, 0.42) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  transform: scale(1.04) translateZ(0);
+  filter: drop-shadow(0 0 12px rgba(255, 255, 255, 0.8));
+  will-change: transform;
+}
+
+#app:not(.theme-p5):not(.theme-p3r) .lyric-line.active .word[data-word-state="past"] {
+  display: inline-block;
+  position: relative;
+  z-index: 2;
+  background: none;
+  -webkit-text-fill-color: #ffffff;
+  color: #ffffff !important;
+  opacity: 1 !important;
+  transform: scale(1) translateZ(0);
+  text-shadow:
+    0 0 10px rgba(255, 255, 255, 0.75),
+    0 0 20px rgba(255, 255, 255, 0.3) !important;
+}
+
+.lyric-line:not(.active) .word {
+  opacity: 0.85 !important;
+  text-shadow: none !important;
+}
+
+/* Instrumental Breaks Single Eighth Note (Better Lyrics Official ♪) */
+.lyric-line.instrumental-line {
+  min-height: 1.85em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.35em 0.5em;
+  text-shadow: none !important;
+}
+
+.instrumental-note-box {
+  position: relative;
+  width: 1em;
+  height: 1.43em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.45));
+}
+
+.instrumental-note-box .note-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Default / Dark Background: Glowing white fill on translucent white base */
+.instrumental-note-box .note-path-bg {
+  fill: rgba(255, 255, 255, 0.35);
+  stroke: rgba(0, 0, 0, 0.4);
+  stroke-width: 1.5px;
+  paint-order: stroke fill;
+  transition: fill 0.3s ease;
+}
+
+.instrumental-note-box .note-path-fill {
+  fill: #ffffff;
+  filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.95)) drop-shadow(0 0 16px rgba(255, 255, 255, 0.6));
+}
+
+/* P3: Light Background adaptation - High contrast dark note clearly visible on white */
+.lyric-line.light-bg .instrumental-note-box .note-path-bg {
+  fill: rgba(0, 0, 0, 0.22) !important;
+  stroke: rgba(0, 0, 0, 0.55) !important;
+  stroke-width: 2px !important;
+  paint-order: stroke fill;
+}
+
+.lyric-line.light-bg .instrumental-note-box .note-path-fill {
+  fill: #111111 !important;
+  stroke: #000000 !important;
+  stroke-width: 2px !important;
+  paint-order: stroke fill;
+  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.5)) !important;
+}
+
+.lyric-line.light-bg .instrumental-note-box {
+  filter: drop-shadow(0 1px 2px rgba(255, 255, 255, 0.8));
+}
+
+.lyric-line.active.instrumental-line .instrumental-note-box {
+  transform: scale(1.08);
+  transition: transform 0.166s ease;
+}
+
+.lyric-line.past.instrumental-line .instrumental-note-box .note-path-bg {
+  opacity: 0.25 !important;
+}
+
+/* Apple Music Fluid Flowing Transition for Inactive Lines */
+/* 唱完的整行丝滑淡出消失（避免全屏多层卡顿，保持极致极简焦点，唱完保持 50%） */
+.lyric-line.past {
+  opacity: 0 !important;
+  transform: scale(0.50) translateZ(0) !important;
+  filter: blur(2px) !important;
+  pointer-events: none !important;
+  transition: transform 650ms cubic-bezier(0.2, 0.9, 0.25, 1),
+    opacity 450ms ease,
+    filter 450ms ease !important;
+}
+
+/* 刚刚唱完离开的上一行 (relIndex === -1)：有短暂的优雅飘散淡出过渡，严格保持 50% 缩放 */
+.lyric-line[data-rel="-1"] {
+  opacity: 0.16 !important;
+  transform: scale(0.50) translateZ(0) !important;
+  filter: blur(1.5px) !important;
+}
+
+/* 唱完较久的历史行直接隐藏，彻底消除全屏下的多层高斯模糊重绘卡顿！ */
+.lyric-line[data-rel^="-2"],
+.lyric-line[data-rel^="-3"],
+.lyric-line[data-rel^="-4"],
+.lyric-line[data-rel^="-5"],
+.lyric-line[data-rel^="-6"],
+.lyric-line[data-rel^="-7"],
+.lyric-line[data-rel^="-8"],
+.lyric-line[data-rel^="-9"] {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  filter: none !important;
+}
+
+/* 未唱歌词行：统一设置为 50% 比例 (scale(0.50)) */
+.lyric-line.future {
+  opacity: 0.45 !important;
+  transform: scale(0.50) translateZ(0) !important;
+  filter: blur(1.5px) !important;
+  -webkit-filter: blur(1.5px) !important;
+  transition: transform 650ms cubic-bezier(0.2, 0.9, 0.25, 1),
+    opacity 1000ms cubic-bezier(0.25, 0.1, 0.25, 1),
+    filter 1000ms cubic-bezier(0.25, 0.1, 0.25, 1),
+    -webkit-filter 1000ms cubic-bezier(0.25, 0.1, 0.25, 1) !important;
+}
+
+/* 较远的未来行淡化并不加模糊，保持极限全屏流畅 */
+.lyric-line[data-rel="3"],
+.lyric-line[data-rel="4"],
+.lyric-line[data-rel="5"],
+.lyric-line[data-rel="6"],
+.lyric-line[data-rel="7"],
+.lyric-line[data-rel="8"],
+.lyric-line[data-rel="9"] {
+  opacity: 0.18 !important;
+  filter: none !important;
+}
+
+/* 下一行开唱前预热：用整整 1 秒的时间丝滑变清晰（零垂直位移，绝对不往上跳动），提升透明度；严格保持未唱 50% 比例，唱到了才切为 100%！ */
+.lyric-line.future.pre-focus,
+.lyric-line[data-rel="1"].pre-focus {
+  opacity: 0.88 !important;
+  transform: scale(0.50) translateZ(0) !important;
+  filter: blur(0px) !important;
+  -webkit-filter: blur(0px) !important;
+  transition: opacity 1000ms cubic-bezier(0.25, 0.1, 0.25, 1),
+    filter 1000ms cubic-bezier(0.25, 0.1, 0.25, 1),
+    -webkit-filter 1000ms cubic-bezier(0.25, 0.1, 0.25, 1) !important;
+}
+
+/* 真正唱到本行时（.active），在唱歌词明显放大并高亮聚焦 */
+.lyric-line.active {
+  opacity: 1 !important;
+  transform: scale(1.12) translateZ(0) !important;
+  filter: blur(0px) !important;
+  -webkit-filter: blur(0px) !important;
+  transition: transform 450ms cubic-bezier(0.2, 0.9, 0.25, 1),
+    opacity 300ms ease,
+    filter 300ms ease,
+    -webkit-filter 300ms ease !important;
+  contain: layout style;
+  will-change: transform, opacity;
+}
+
+/* Dark Background: Clearly readable bright text for inactive lines, brilliant glow for active */
+.lyric-line.dark-bg,
+.lyric-line.dark-bg .lyric-primary {
+  -webkit-text-stroke: 0px !important;
+}
+
+.lyric-line.dark-bg.active,
+.lyric-line.dark-bg.active .lyric-primary {
+  color: var(--text-primary);
+  -webkit-text-stroke: 0px !important;
+  text-shadow:
+    0 0 10px rgba(255, 255, 255, 0.7),
+    0 0 22px rgba(255, 255, 255, 0.25) !important;
+}
+
+.lyric-line.dark-bg.past,
+.lyric-line.dark-bg.past .lyric-primary {
+  color: rgba(255, 255, 255, 0.78) !important;
+  -webkit-text-stroke: 0px !important;
+  text-shadow: none !important;
+}
+
+.lyric-line.dark-bg.future,
+.lyric-line.dark-bg.future .lyric-primary {
+  color: rgba(255, 255, 255, 0.88) !important;
+  -webkit-text-stroke: 0px !important;
+  text-shadow: none !important;
+}
+
+.lyric-line.dark-bg.active .lyric-secondary {
+  color: var(--text-primary) !important;
+  -webkit-text-stroke: 0.5px rgba(255, 255, 255, 0.5) !important;
+  paint-order: stroke fill;
+  text-shadow:
+    0 1px 4px rgba(0, 0, 0, 0.95),
+    0 0 5px rgba(255, 255, 255, 0.35);
+}
+
+.lyric-line.dark-bg.past .lyric-secondary {
+  color: rgba(255, 255, 255, 0.72) !important;
+  -webkit-text-stroke: 0px !important;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+}
+
+.lyric-line.dark-bg.future .lyric-secondary {
+  color: rgba(255, 255, 255, 0.8) !important;
+  -webkit-text-stroke: 0px !important;
+  opacity: 0.75 !important;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+}
+
+/* Light Background: High-contrast dark text, crystal clear over white documents & PDFs */
+.lyric-line.light-bg.active,
+.lyric-line.light-bg.active .lyric-primary {
+  color: var(--text-primary);
+  -webkit-text-stroke: 1.5px #000000 !important;
+  paint-order: stroke fill;
+  text-shadow:
+    -1px -1px 0 #000000,
+    1px -1px 0 #000000,
+    -1px 1px 0 #000000,
+    1px 1px 0 #000000,
+    0px 2px 5px rgba(0, 0, 0, 0.75);
+}
+
+.lyric-line.light-bg.past,
+.lyric-line.light-bg.past .lyric-primary {
+  color: #222222 !important;
+  -webkit-text-stroke: 0px !important;
+  text-shadow: 0 1px 3px rgba(255, 255, 255, 0.95) !important;
+}
+
+.lyric-line.light-bg.future,
+.lyric-line.light-bg.future .lyric-primary {
+  color: #111111 !important;
+  -webkit-text-stroke: 0px !important;
+  text-shadow: 0 1px 3px rgba(255, 255, 255, 0.95) !important;
+}
+
+.lyric-line.light-bg.active .lyric-secondary {
+  color: var(--text-primary) !important;
+  -webkit-text-stroke: 0.8px #000000 !important;
+  paint-order: stroke fill;
+  text-shadow:
+    -0.6px -0.6px 0 #000000,
+    0.6px -0.6px 0 #000000,
+    -0.6px 0.6px 0 #000000,
+    0.6px 0.6px 0 #000000;
+}
+
+.lyric-line.light-bg.past .lyric-secondary {
+  color: #444444 !important;
+  -webkit-text-stroke: 0px !important;
+  text-shadow: 0 1px 2px rgba(255, 255, 255, 0.9) !important;
+  opacity: 0.72 !important;
+}
+
+.lyric-line.light-bg.future .lyric-secondary {
+  color: #333333 !important;
+  -webkit-text-stroke: 0px !important;
+  text-shadow: 0 1px 2px rgba(255, 255, 255, 0.9) !important;
+  opacity: 0.8 !important;
+}
+
+.placeholder {
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: 20px;
+  color: var(--text-secondary);
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+  0% {
+    opacity: 0.5;
+  }
+
+  50% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0.5;
+  }
+}
+
+#settings-panel {
+  position: absolute;
+  top: 48px;
+  right: 16px;
+  width: 300px;
+  max-height: calc(100% - 60px);
+  overflow-y: auto;
+  padding: 14px 18px;
+  border-radius: 16px;
+  background: var(--glass-bg);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  z-index: 100;
+  transition: opacity 0.3s ease, transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  transform-origin: top right;
+  box-sizing: border-box;
+}
+
+/* Premium micro scrollbar for settings panel */
+#settings-panel::-webkit-scrollbar {
+  width: 4px;
+}
+
+#settings-panel::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+#settings-panel::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 2px;
+}
+
+#settings-panel::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.4);
+}
+
+#settings-panel.hidden {
+  opacity: 0;
+  transform: scale(0.95);
+  pointer-events: none;
+}
+
+.panel-header h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 600;
+  color: #fff;
+  letter-spacing: 0.5px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.row label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  min-width: 60px;
+}
+
+input[type="range"] {
+  flex: 1;
+  -webkit-appearance: none;
+  height: 4px;
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 2px;
+  outline: none;
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  transition: transform 0.1s;
+}
+
+input[type="range"]::-webkit-slider-thumb:hover {
+  transform: scale(1.2);
+}
+
+
+
+.color-picker-wrapper {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 2px solid var(--glass-border);
+}
+
+input[type="color"] {
+  width: 150%;
+  height: 150%;
+  margin: -25%;
+  border: none;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.status-container {
+  margin-top: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--glass-border);
+}
+
+#status {
+  font-size: 12px;
+  color: var(--text-secondary);
+  font-family: var(--font-body);
+}
+
+#hint {
+  position: absolute;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 6px 16px;
+  border-radius: 20px;
+  background: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--glass-border);
+  font-size: 12px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.85);
+  z-index: 10;
+  transition: opacity 0.3s ease;
+}
+
+#hint.hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ─── LRCLIB and AI floating sync buttons (top-left) ─── */
+#left-actions {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 200;
+  display: flex;
+  gap: 8px;
+  -webkit-app-region: no-drag !important;
+}
+
+.offset-button {
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--glass-border);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 16px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  -webkit-app-region: no-drag !important;
+  pointer-events: auto !important;
+  outline: none;
+  opacity: 0.75;
+  transform: scale(1);
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.offset-button:hover {
+  opacity: 1 !important;
+  background: rgba(0, 242, 254, 0.2);
+  border-color: rgba(0, 242, 254, 0.5);
+  color: #00f2fe;
+  transform: translateY(-1px) scale(1.08);
+  box-shadow: 0 4px 14px rgba(0, 242, 254, 0.25);
+}
+
+.offset-button:active {
+  transform: scale(0.95);
+}
+
+
+/* 网易云按鈕和刷新按鈕：默认完全隐藏，只在搜索/成功/错误时浮现 */
+.next-button {
+  width: 36px;
+  height: 36px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: transparent;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 16px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  -webkit-app-region: no-drag;
+  outline: none;
+  box-shadow: none;
+  /* 默认隐藏：透明 + 缩小 */
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(0.7);
+  transition: opacity 0.35s cubic-bezier(0.34, 1.56, 0.64, 1),
+    transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1),
+    background 0.25s ease,
+    border-color 0.25s ease,
+    color 0.25s ease,
+    box-shadow 0.25s ease;
+}
+
+/* 刷新按鈕浮现状态 */
+.next-button.fetching,
+.next-button.active,
+.next-button.error {
+  opacity: 1 !important;
+  pointer-events: auto;
+  transform: scale(1);
+}
+
+.next-button.fetching:hover,
+.next-button.active:hover,
+.next-button.error:hover {
+  transform: scale(1.08);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+}
+
+.next-button:active {
+  transform: scale(0.95);
+}
+
+/* 网易云按鈕：默认完全隐藏，只在搜索/成功/错误时浮现 */
+.lrclib-button {
+  width: 36px;
+  height: 36px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: transparent;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 16px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  -webkit-app-region: no-drag;
+  outline: none;
+  box-shadow: none;
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(0.7);
+  transition: opacity 0.35s cubic-bezier(0.34, 1.56, 0.64, 1),
+    transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1),
+    background 0.25s ease, border-color 0.25s ease,
+    color 0.25s ease, box-shadow 0.25s ease;
+  position: relative;
+  /* for absolute positioning of search-count */
+}
+
+/* Netease attempt counter */
+.search-count {
+  position: absolute;
+  bottom: 1px;
+  font-size: 8px;
+  line-height: 1;
+  font-weight: bold;
+  opacity: 0.8;
+  letter-spacing: 0.5px;
+}
+
+.lrclib-button.fetching,
+.lrclib-button.fetching-lrclib,
+.lrclib-button.active,
+.lrclib-button.error {
+  opacity: 1 !important;
+  pointer-events: auto;
+  transform: scale(1);
+}
+
+/* Active: LRCLIB lyrics are loaded and in use */
+.lrclib-button.active {
+  background: rgba(0, 242, 254, 0.18);
+  border-color: rgba(0, 242, 254, 0.55);
+  color: #00f2fe;
+  box-shadow: 0 0 12px rgba(0, 242, 254, 0.4), inset 0 0 8px rgba(0, 242, 254, 0.1);
+}
+
+.lrclib-button.active:hover {
+  background: rgba(0, 242, 254, 0.28);
+  box-shadow: 0 0 18px rgba(0, 242, 254, 0.55);
+}
+
+/* Fetching (Netease): 网易云红色圆圈 + LOGO自身旋转 */
+.lrclib-button.fetching {
+  border-color: rgba(220, 30, 30, 0.7);
+  color: #e63232;
+  background: rgba(220, 30, 30, 0.15);
+  box-shadow: 0 0 16px rgba(220, 30, 30, 0.6), inset 0 0 8px rgba(220, 30, 30, 0.15);
+  opacity: 1 !important;
+  /* always visible even if hide-refresh is on */
+}
+
+/* 网易云 LOGO 在 fetching 时自身旋转（视觉明显）*/
+.lrclib-button.fetching .icon-netease {
+  animation: svg-spin 1s linear infinite;
+  transform-origin: center;
+  display: block !important;
+}
+
+/* Fetching (LRCLIB): 黄色音符旋转 */
+.lrclib-button.fetching-lrclib {
+  border-color: rgba(255, 200, 80, 0.7);
+  color: #ffc850;
+  background: rgba(255, 200, 80, 0.12);
+  box-shadow: 0 0 16px rgba(255, 200, 80, 0.5), inset 0 0 8px rgba(255, 200, 80, 0.1);
+  opacity: 1 !important;
+}
+
+/* LRCLIB 模式下隐藏 Netease LOGO，显示音符图标 */
+.lrclib-button.fetching-lrclib .icon-netease {
+  display: none !important;
+}
+
+.lrclib-button.fetching-lrclib .icon-lrclib {
+  display: block !important;
+  animation: svg-spin 1s linear infinite;
+  transform-origin: center;
+}
+
+/* 旋转是 SVG 自身旋转 */
+@keyframes svg-spin {
+  0% {
+    transform: rotate(0deg);
+  }
+
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+/* Error: LRCLIB returned no lyrics */
+.lrclib-button.error {
+  border-color: rgba(255, 80, 80, 0.5);
+  color: #ff5050;
+  animation: lrclib-shake 0.4s ease;
+}
+
+@keyframes lrclib-shake {
+
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+
+  20% {
+    transform: translateX(-4px);
+  }
+
+  40% {
+    transform: translateX(4px);
+  }
+
+  60% {
+    transform: translateX(-3px);
+  }
+
+  80% {
+    transform: translateX(3px);
+  }
+}
+
+/* ─── AI Button States ─── */
+
+/* Fetching: pulsing glow ring + sparkle rotation */
+.next-button.fetching {
+  border-color: rgba(168, 130, 255, 0.7);
+  color: #c8a8ff;
+  background: rgba(168, 130, 255, 0.12);
+  animation: next-pulse 1.5s ease-in-out infinite, next-sparkle-spin 2s linear infinite;
+  box-shadow: 0 0 12px rgba(168, 130, 255, 0.4), 0 0 24px rgba(168, 130, 255, 0.15);
+}
+
+@keyframes next-pulse {
+  0% {
+    box-shadow: 0 0 8px rgba(168, 130, 255, 0.3), 0 0 16px rgba(168, 130, 255, 0.1);
+  }
+
+  50% {
+    box-shadow: 0 0 18px rgba(168, 130, 255, 0.6), 0 0 36px rgba(168, 130, 255, 0.25);
+    border-color: rgba(200, 168, 255, 0.9);
+  }
+
+  100% {
+    box-shadow: 0 0 8px rgba(168, 130, 255, 0.3), 0 0 16px rgba(168, 130, 255, 0.1);
+  }
+}
+
+@keyframes next-sparkle-spin {
+  0% {
+    transform: rotate(0deg);
+  }
+
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+/* Active: green success glow (fades after timeout in JS) */
+.next-button.active {
+  border-color: rgba(80, 255, 140, 0.6);
+  color: #50ff8c;
+  background: rgba(80, 255, 140, 0.12);
+  box-shadow: 0 0 14px rgba(80, 255, 140, 0.45), inset 0 0 8px rgba(80, 255, 140, 0.1);
+  animation: next-success-flash 0.6s ease-out;
+}
+
+@keyframes next-success-flash {
+  0% {
+    transform: scale(1.3);
+    box-shadow: 0 0 24px rgba(80, 255, 140, 0.8);
+  }
+
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 14px rgba(80, 255, 140, 0.45);
+  }
+}
+
+/* Error: red shake + flash */
+.next-button.error {
+  border-color: rgba(255, 80, 80, 0.6);
+  color: #ff5050;
+  background: rgba(255, 80, 80, 0.1);
+  animation: next-error-shake 0.5s ease;
+  box-shadow: 0 0 10px rgba(255, 80, 80, 0.35);
+}
+
+@keyframes next-error-shake {
+
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+
+  15% {
+    transform: translateX(-5px) rotate(-2deg);
+  }
+
+  30% {
+    transform: translateX(5px) rotate(2deg);
+  }
+
+  45% {
+    transform: translateX(-4px) rotate(-1deg);
+  }
+
+  60% {
+    transform: translateX(4px) rotate(1deg);
+  }
+
+  75% {
+    transform: translateX(-2px);
+  }
+}
+
+/* Beautiful dropdown select styling for glassmorphism panels */
+select {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--glass-border);
+  border-radius: 8px;
+  color: #fff;
+  padding: 6px 12px;
+  font-family: var(--font-body);
+  font-size: 13px;
+  outline: none;
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  -webkit-appearance: none;
+  appearance: none;
+  min-width: 140px;
+  text-align-last: right;
+  padding-right: 20px;
+  background-image: url("data:image/svg+xml;utf8,<svg fill='white' height='24' viewBox='0 0 24 24' width='24' xmlns='http://www.w3.org/2000/svg'><path d='M7 10l5 5 5-5z'/><path d='M0 0h24v24H0z' fill='none'/></svg>");
+  background-repeat: no-repeat;
+  background-position: right 4px center;
+  background-size: 16px;
+}
+
+select:hover {
+  background-color: rgba(255, 255, 255, 0.15);
+  border-color: rgba(255, 255, 255, 0.25);
+  transform: translateY(-1px);
+}
+
+select:focus {
+  border-color: var(--primary-glow);
+  box-shadow: 0 0 8px rgba(0, 242, 254, 0.3);
+}
+
+select option {
+  background: #0f172a;
+  color: #fff;
+}
+
+/* ── Lyrics offset toast (Deleted per user request) ─────────────────────── */
+#offset-toast,
+#offset-toast.visible {
+  display: none !important;
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+/* ═══════════════════════════════════════════════════
+   Ambient Glow Dynamic Background Layer
+   ═══════════════════════════════════════════════════ */
+#ambient-glow {
+  position: absolute;
+  top: -30%;
+  left: -20%;
+  width: 140%;
+  height: 160%;
+  z-index: 0;
+  pointer-events: none !important;
+  opacity: 0.6;
+  filter: blur(52px);
+  -webkit-filter: blur(52px);
+  background:
+    radial-gradient(circle at 25% 35%, var(--ambient-color-1, rgba(0, 242, 254, 0.4)) 0%, transparent 60%),
+    radial-gradient(circle at 75% 65%, var(--ambient-color-2, rgba(168, 85, 247, 0.35)) 0%, transparent 65%);
+  transition: background 1.5s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.5s ease;
+  animation: ambient-drift 14s ease-in-out infinite alternate;
+}
+
+@keyframes ambient-drift {
+  0% {
+    transform: scale(1) translate(0, 0);
+  }
+
+  50% {
+    transform: scale(1.08) translate(-4%, 3%);
+  }
+
+  100% {
+    transform: scale(1.04) translate(3%, -3%);
+  }
+}
+
+body.ambient-glow-disabled #ambient-glow {
+  display: none !important;
+}
+
+/* ═══════════════════════════════════════════════════
+   Main Content Layout (Mini Player P2/P3 + Lyrics)
+   ═══════════════════════════════════════════════════ */
+#main-content {
+  position: relative;
+  z-index: 5;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: calc(100% - 48px);
+  min-height: 0;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+#app.mini-player-active #main-content {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  padding: 6px 16px 12px 16px;
+  box-sizing: border-box;
+}
+
+/* ═══════════════════════════════════════════════════
+   Mini Player Mode: Top Bar (Artwork on left + Title/Progress on right)
+   ═══════════════════════════════════════════════════ */
+#mini-player-left {
+  width: 100%;
+  max-width: 100%;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 14px;
+  box-sizing: border-box;
+}
+
+#mini-player-left.hidden {
+  display: none !important;
+}
+
+.mini-artwork-container {
+  width: 90px;
+  height: 90px;
+  border-radius: 14px;
+  overflow: hidden;
+  position: relative;
+  flex-shrink: 0;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
+  background: #14161f;
+  cursor: pointer;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.mini-info-col {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  box-sizing: border-box;
+}
+
+.mini-artwork-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  border-radius: 16px;
+  image-rendering: auto !important;
+  filter: none !important;
+  -webkit-filter: none !important;
+  transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.mini-artwork-container:hover .mini-artwork-img {
+  transform: scale(1.04);
+}
+
+.mini-artwork-fallback {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(255, 255, 255, 0.3);
+  background: linear-gradient(135deg, #1e2029, #14161d);
+}
+
+/* ── Floating Controls Overlay on Hover inside Artwork ─────── */
+.mini-artwork-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 0 4px;
+  background: rgba(0, 0, 0, 0.52);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  opacity: 0;
+  pointer-events: none;
+  visibility: hidden;
+  transition: opacity 0.2s ease, visibility 0.2s ease;
+  z-index: 10;
+  box-sizing: border-box;
+}
+
+body:not(.fullscreen-mode) .mini-artwork-overlay .mini-ctrl-btn {
+  width: 22px !important;
+  height: 22px !important;
+  min-width: 22px !important;
+  min-height: 22px !important;
+  border-radius: 50% !important;
+  flex-shrink: 0 !important;
+  padding: 0 !important;
+}
+
+body:not(.fullscreen-mode) .mini-artwork-overlay .mini-ctrl-btn svg {
+  width: 12px !important;
+  height: 12px !important;
+}
+
+body:not(.fullscreen-mode) .mini-artwork-overlay .mini-play-btn {
+  width: 32px !important;
+  height: 32px !important;
+  min-width: 32px !important;
+  min-height: 32px !important;
+  border-radius: 50% !important;
+  flex-shrink: 0 !important;
+  padding: 0 !important;
+}
+
+body:not(.fullscreen-mode) .mini-artwork-overlay .mini-play-btn svg {
+  width: 16px !important;
+  height: 16px !important;
+}
+
+/* In unlocked mode, normal CSS :hover shows overlay */
+body.unlocked .mini-artwork-container:hover .mini-artwork-overlay {
+  opacity: 1;
+  pointer-events: auto;
+  visibility: visible;
+}
+
+/* In locked mode: show only when cursor is interactive and hovering */
+body:not(.unlocked).interactive-active .mini-artwork-container:hover .mini-artwork-overlay,
+body:not(.unlocked).interactive-active .mini-artwork-container.hover-active .mini-artwork-overlay {
+  opacity: 1;
+  pointer-events: auto;
+  visibility: visible;
+}
+
+/* P4 Fix: When in locked mode and mouse moves outside interactive rects, force hide */
+body:not(.unlocked):not(.interactive-active) .mini-artwork-overlay,
+body:not(.unlocked).cursor-not-interactive .mini-artwork-overlay {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  visibility: hidden !important;
+}
+
+body:not(.unlocked):not(.interactive-active) .mini-artwork-img,
+body:not(.unlocked).cursor-not-interactive .mini-artwork-img {
+  transform: none !important;
+}
+
+/* Liquid Glass Studio: iOS Liquid Glass Controls for Album & Default Modes */
+.mini-ctrl-btn {
+  background: linear-gradient(135deg,
+      rgba(255, 255, 255, 0.22) 0%,
+      rgba(255, 255, 255, 0.08) 50%,
+      rgba(170, 220, 255, 0.12) 100%);
+  border: 1.2px solid rgba(255, 255, 255, 0.42);
+  border-radius: 50%;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  cursor: pointer;
+  outline: none;
+  backdrop-filter: blur(18px) saturate(180%) contrast(1.05) brightness(1.06);
+  -webkit-backdrop-filter: blur(18px) saturate(180%) contrast(1.05) brightness(1.06);
+  box-shadow:
+    inset 0 1.5px 1.5px rgba(255, 255, 255, 0.75),
+    inset 1px 1px 2px rgba(140, 220, 255, 0.35),
+    inset -1px -1px 2px rgba(200, 160, 255, 0.22),
+    inset 0 -1.2px 2px rgba(0, 15, 45, 0.3),
+    0 6px 18px rgba(0, 12, 32, 0.35),
+    0 0 10px rgba(255, 255, 255, 0.15);
+  transition: all 0.2s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+.mini-ctrl-btn svg {
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.55));
+}
+
+.mini-ctrl-btn:hover {
+  background: linear-gradient(135deg,
+      rgba(255, 255, 255, 0.34) 0%,
+      rgba(255, 255, 255, 0.15) 50%,
+      rgba(180, 230, 255, 0.2) 100%);
+  border-color: rgba(255, 255, 255, 0.8);
+  transform: scale(1.12);
+  box-shadow:
+    inset 0 2px 2px rgba(255, 255, 255, 0.9),
+    inset 1.2px 1.2px 2.5px rgba(150, 230, 255, 0.5),
+    inset -1.2px -1.2px 2.5px rgba(210, 170, 255, 0.3),
+    0 8px 24px rgba(0, 160, 255, 0.38),
+    0 0 16px rgba(255, 255, 255, 0.3);
+}
+
+.mini-ctrl-btn:active {
+  transform: scale(0.94);
+}
+
+/* Hero Play/Pause Button: Pure Translucent Crystal Glass Orb */
+.mini-play-btn {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  background: linear-gradient(135deg,
+      rgba(255, 255, 255, 0.45) 0%,
+      rgba(230, 245, 255, 0.25) 50%,
+      rgba(170, 215, 255, 0.3) 100%) !important;
+  color: #ffffff !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.7) !important;
+  border-radius: 50% !important;
+  backdrop-filter: blur(24px) saturate(200%) contrast(1.08) brightness(1.1) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(200%) contrast(1.08) brightness(1.1) !important;
+  box-shadow:
+    inset 0 2px 2.5px rgba(255, 255, 255, 0.95),
+    inset 1.5px 1.5px 3px rgba(150, 225, 255, 0.5),
+    inset -1.5px -1.5px 3px rgba(210, 160, 255, 0.3),
+    inset 0 -2px 3px rgba(0, 20, 50, 0.35),
+    0 8px 28px rgba(0, 15, 45, 0.45),
+    0 0 20px rgba(180, 230, 255, 0.4) !important;
+  transition: all 0.2s cubic-bezier(0.2, 0.8, 0.3, 1) !important;
+}
+
+.mini-play-btn svg {
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.65));
+}
+
+.mini-play-btn:hover {
+  background: linear-gradient(135deg,
+      rgba(255, 255, 255, 0.6) 0%,
+      rgba(240, 250, 255, 0.35) 50%,
+      rgba(190, 230, 255, 0.4) 100%) !important;
+  border-color: #ffffff !important;
+  transform: scale(1.14) !important;
+  box-shadow:
+    inset 0 2.5px 3px #ffffff,
+    inset 1.8px 1.8px 3.5px rgba(170, 240, 255, 0.65),
+    inset -1.8px -1.8px 3.5px rgba(220, 180, 255, 0.4),
+    0 10px 32px rgba(0, 180, 255, 0.55),
+    0 0 26px rgba(255, 255, 255, 0.5) !important;
+}
+
+.mini-play-btn:active {
+  transform: scale(0.95) !important;
+}
+
+/* ── P2: Progress Bar under Artwork ──────────────── */
+.mini-progress-box {
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 140px;
+  align-self: stretch !important;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  cursor: pointer;
+  padding: 4px 0;
+  box-sizing: border-box;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.mini-progress-track {
+  width: 100%;
+  height: 5px;
+  background: rgba(255, 255, 255, 0.25);
+  border-radius: 3px;
+  position: relative;
+  overflow: visible;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+  transition: height 0.15s ease;
+}
+
+.mini-progress-box:hover .mini-progress-track {
+  height: 6px;
+}
+
+.mini-progress-fill {
+  width: 0%;
+  height: 100%;
+  background: #ffffff;
+  border-radius: 3px;
+  position: relative;
+  box-shadow: 0 0 8px rgba(255, 255, 255, 0.5);
+}
+
+.mini-progress-thumb {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 5px rgba(0, 0, 0, 0.7);
+  position: absolute;
+  right: -6px;
+  top: 50%;
+  transform: translateY(-50%);
+  transition: transform 0.15s ease;
+}
+
+.mini-progress-box:hover .mini-progress-thumb {
+  transform: translateY(-50%) scale(1.25);
+}
+
+.mini-time-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.88);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.2px;
+}
+
+/* ═══════════════════════════════════════════════════
+   Right Section: Track Title / Artist + Lyrics (P2 & P3)
+   ═══════════════════════════════════════════════════ */
+#lyrics-section {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.mini-title-row {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  margin: 0;
+  text-align: left;
+  align-items: flex-start;
+  justify-content: flex-start;
+  box-sizing: border-box;
+}
+
+.mini-title-row.hidden {
+  display: none !important;
+}
+
+/* High-contrast stroke & multi-directional shadow for Title */
+.mini-title {
+  width: 100%;
+  max-width: 100%;
+  font-size: 15px;
+  font-weight: 700;
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: clip;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  letter-spacing: 0.2px;
+  -webkit-text-stroke: 0.6px rgba(0, 0, 0, 0.85);
+  paint-order: stroke fill;
+  position: relative;
+}
+
+.mini-title-track {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  will-change: transform;
+  text-shadow:
+    -1px -1px 0 rgba(0, 0, 0, 0.85),
+    1px -1px 0 rgba(0, 0, 0, 0.85),
+    -1px 1px 0 rgba(0, 0, 0, 0.85),
+    1px 1px 0 rgba(0, 0, 0, 0.85),
+    0 2px 8px rgba(0, 0, 0, 0.9);
+}
+
+.mini-title-seg {
+  display: inline-block;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.mini-title-spacer {
+  display: inline-block;
+  width: 38px;
+  flex-shrink: 0;
+}
+
+.mini-title-inner {
+  display: inline-block;
+  white-space: nowrap;
+  will-change: transform;
+  text-shadow:
+    -1px -1px 0 rgba(0, 0, 0, 0.85),
+    1px -1px 0 rgba(0, 0, 0, 0.85),
+    -1px 1px 0 rgba(0, 0, 0, 0.85),
+    1px 1px 0 rgba(0, 0, 0, 0.85),
+    0 2px 8px rgba(0, 0, 0, 0.9);
+}
+
+/* P2: High-contrast stroke & multi-directional shadow for Artist */
+.mini-artist {
+  font-size: 13px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.92);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  -webkit-text-stroke: 0.4px rgba(0, 0, 0, 0.8);
+  paint-order: stroke fill;
+  text-shadow:
+    -1px -1px 0 rgba(0, 0, 0, 0.85),
+    1px -1px 0 rgba(0, 0, 0, 0.85),
+    -1px 1px 0 rgba(0, 0, 0, 0.85),
+    1px 1px 0 rgba(0, 0, 0, 0.85),
+    0 1px 4px rgba(0, 0, 0, 0.9);
+  margin-top: 2px;
+}
+
+/* Dedicated playback controls row: Hidden by default for non-P3 themes */
+.mini-controls-row,
+#mini-controls-row,
+#app:not(.theme-p3r) #mini-controls-row,
+body:not(.theme-p3r) #mini-controls-row {
+  display: none !important;
+}
+
+/* P2: Light Background adaptation (Crystal clear over white documents / windows) */
+#app.light-bg .mini-title,
+.mini-title-row.light-bg .mini-title {
+  color: #111111 !important;
+  -webkit-text-stroke: 0.7px #000000 !important;
+  text-shadow:
+    0 0 4px rgba(255, 255, 255, 0.95),
+    0 0 8px rgba(255, 255, 255, 0.9) !important;
+}
+
+#app.light-bg .mini-artist,
+.mini-title-row.light-bg .mini-artist {
+  color: #222222 !important;
+  -webkit-text-stroke: 0.4px #000000 !important;
+  text-shadow:
+    0 0 3px rgba(255, 255, 255, 0.95),
+    0 0 6px rgba(255, 255, 255, 0.9) !important;
+}
+
+#app.light-bg .mini-time-row,
+.mini-progress-box.light-bg .mini-time-row {
+  color: #111111 !important;
+  text-shadow: 0 0 4px rgba(255, 255, 255, 0.9) !important;
+}
+
+#app.light-bg .mini-progress-track,
+.mini-progress-box.light-bg .mini-progress-track {
+  background: rgba(0, 0, 0, 0.25) !important;
+}
+
+#app.light-bg .mini-progress-fill,
+.mini-progress-box.light-bg .mini-progress-fill {
+  background: #111111 !important;
+}
+
+#app.light-bg .mini-progress-thumb,
+.mini-progress-box.light-bg .mini-progress-thumb {
+  background: #111111 !important;
+}
+
+#app.mini-player-active #lyrics-container {
+  flex: 1;
+  width: 100%;
+  height: 100%;
+  min-height: 60px;
+  overflow: hidden;
+  position: relative;
+  padding-right: 28px;
+  box-sizing: border-box;
+}
+
+#app.mini-player-active #lyrics-scroller {
+  text-align: left;
+  width: 100%;
+}
+
+/* 全部: 封面与歌词不重叠，左侧对齐并且保持安全距离，右侧预留安全边距 */
+#app.mini-player-active .lyric-line {
+  align-items: flex-start !important;
+  justify-content: flex-start !important;
+  text-align: left !important;
+  transform-origin: left center !important;
+  padding: 4px 24px 4px 0 !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+  overflow-wrap: anywhere !important;
+  word-break: break-word !important;
+}
+
+#app.mini-player-active .lyric-primary {
+  text-align: left !important;
+  width: 100% !important;
+  overflow-wrap: anywhere !important;
+  word-break: break-word !important;
+  white-space: pre-wrap !important;
+  box-sizing: border-box !important;
+}
+
+/* P3: 彻底删除翻译与罗马音背景与药丸框 (100% clean lyrics) */
+#app.mini-player-active .lyric-secondary,
+.lyric-secondary {
+  background: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
+  box-shadow: none !important;
+  display: block;
+  margin-top: 4px;
+  text-align: center !important;
+  text-align-last: center !important;
+  overflow-wrap: anywhere !important;
+  word-break: break-word !important;
+  white-space: normal !important;
+  box-sizing: border-box !important;
+  width: 100% !important;
+  max-width: 100% !important;
+}
+
+body.fullscreen-mode .lyric-secondary,
+#app.fullscreen-mode .lyric-secondary,
+body.fullscreen-mode #app.mini-player-active .lyric-secondary {
+  text-align: left !important;
+  text-align-last: left !important;
+}
+
+#app.mini-player-active .lyric-line.instrumental-line {
+  align-items: flex-start !important;
+  justify-content: flex-start !important;
+  padding: 0.35em 24px 0.35em 0 !important;
+  margin: 0 !important;
+}
+
+/* ═══════════════════════════════════════════════════
+   FULLSCREEN MODE (全屏居中展示，封面+进度条加大在左侧 1/3，剩下 2/3 给歌词)
+   ═══════════════════════════════════════════════════ */
+body.fullscreen-mode #app,
+#app.fullscreen-mode {
+  width: 100vw;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  position: relative;
+  overflow: hidden;
+}
+
+body.fullscreen-mode #top-bar,
+#app.fullscreen-mode #top-bar {
+  width: 100%;
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  padding: 10px 20px;
+  box-sizing: border-box;
+}
+
+/* 全屏模式下主视图整体移至屏幕正中心 */
+body.fullscreen-mode #main-content,
+#app.fullscreen-mode #main-content {
+  width: 100%;
+  max-width: 1440px;
+  height: calc(100vh - 72px);
+  margin: 0 auto;
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 56px !important;
+  padding: 24px 48px !important;
+  box-sizing: border-box !important;
+}
+
+/* 强制确保无论全屏与否，.hidden 元素必须完全隐藏 */
+#mini-player-left.hidden,
+body.fullscreen-mode #mini-player-left.hidden,
+#app.fullscreen-mode #mini-player-left.hidden,
+body.fullscreen-mode #app #mini-player-left.hidden,
+.mini-title-row.hidden,
+body.fullscreen-mode .mini-title-row.hidden,
+#app.fullscreen-mode .mini-title-row.hidden,
+body.fullscreen-mode #app .mini-title-row.hidden {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+/* 封面与进度条加大在左侧 1/3 (仅在非隐藏状态下生效) */
+body.fullscreen-mode #mini-player-left:not(.hidden),
+#app.fullscreen-mode #mini-player-left:not(.hidden) {
+  flex: 0 0 33.333% !important;
+  width: 33.333% !important;
+  max-width: 420px !important;
+  min-width: 290px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 22px !important;
+  box-sizing: border-box !important;
+}
+
+/* 全屏模式下大幅度加大封面 */
+body.fullscreen-mode .mini-artwork-container,
+#app.fullscreen-mode .mini-artwork-container {
+  width: min(100%, 350px) !important;
+  height: auto !important;
+  aspect-ratio: 1 / 1 !important;
+  border-radius: 26px !important;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.72), 0 0 36px rgba(0, 242, 254, 0.16) !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.2) !important;
+}
+
+body.fullscreen-mode .mini-artwork-img,
+#app.fullscreen-mode .mini-artwork-img {
+  border-radius: 26px !important;
+}
+
+body.fullscreen-mode .mini-artwork-overlay,
+#app.fullscreen-mode .mini-artwork-overlay {
+  border-radius: 26px !important;
+  gap: 16px !important;
+}
+
+/* 加大全屏下的悬停控制按钮 */
+body.fullscreen-mode .mini-ctrl-btn,
+#app.fullscreen-mode .mini-ctrl-btn {
+  width: 46px !important;
+  height: 46px !important;
+}
+
+body.fullscreen-mode .mini-ctrl-btn svg,
+#app.fullscreen-mode .mini-ctrl-btn svg {
+  width: 22px !important;
+  height: 22px !important;
+}
+
+body.fullscreen-mode .mini-play-btn,
+#app.fullscreen-mode .mini-play-btn {
+  width: 62px !important;
+  height: 62px !important;
+}
+
+body.fullscreen-mode .mini-play-btn svg,
+#app.fullscreen-mode .mini-play-btn svg {
+  width: 28px !important;
+  height: 28px !important;
+}
+
+/* 全屏模式下 mini-info-col 始终保持与封面一致的 350px 宽度，避免因短歌名导致进度条塌缩 */
+body.fullscreen-mode .mini-info-col,
+#app.fullscreen-mode .mini-info-col {
+  width: min(100%, 350px) !important;
+  max-width: 350px !important;
+  min-width: 260px !important;
+  align-self: center !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  box-sizing: border-box !important;
+}
+
+/* 全屏模式下加大进度条 */
+body.fullscreen-mode .mini-progress-box,
+#app.fullscreen-mode .mini-progress-box {
+  width: 100% !important;
+  max-width: 350px !important;
+  min-width: 260px !important;
+  align-self: stretch !important;
+  gap: 8px !important;
+  padding: 6px 0 !important;
+  box-sizing: border-box !important;
+}
+
+body.fullscreen-mode .mini-progress-track,
+#app.fullscreen-mode .mini-progress-track {
+  height: 7px !important;
+  border-radius: 4px !important;
+}
+
+body.fullscreen-mode .mini-progress-box:hover .mini-progress-track,
+#app.fullscreen-mode .mini-progress-box:hover .mini-progress-track {
+  height: 9px !important;
+}
+
+body.fullscreen-mode .mini-progress-thumb,
+#app.fullscreen-mode .mini-progress-thumb {
+  width: 15px !important;
+  height: 15px !important;
+  right: -7.5px !important;
+}
+
+body.fullscreen-mode .mini-time-row,
+#app.fullscreen-mode .mini-time-row {
+  font-size: 13px !important;
+  letter-spacing: 0.4px !important;
+}
+
+/* 剩下 2/3 给歌词 */
+body.fullscreen-mode #lyrics-section,
+#app.fullscreen-mode #lyrics-section {
+  flex: 0 0 66.667% !important;
+  width: 66.667% !important;
+  max-width: 66.667% !important;
+  min-width: 0 !important;
+  height: 82vh !important;
+  max-height: 800px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: center !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+}
+
+/* 纯歌词模式下（封面隐藏时）全屏居中 */
+body.fullscreen-mode #mini-player-left.hidden + #lyrics-section,
+#app.fullscreen-mode #mini-player-left.hidden + #lyrics-section {
+  flex: 0 0 100% !important;
+  width: min(92vw, 1200px) !important;
+  max-width: 1200px !important;
+  margin: 0 auto !important;
+  text-align: center !important;
+}
+
+body.fullscreen-mode #mini-player-left.hidden + #lyrics-section #lyrics-container,
+#app.fullscreen-mode #mini-player-left.hidden + #lyrics-section #lyrics-container {
+  padding-right: 0 !important;
+}
+
+body.fullscreen-mode #mini-player-left.hidden + #lyrics-section .lyric-line,
+#app.fullscreen-mode #mini-player-left.hidden + #lyrics-section .lyric-line {
+  padding: 10px 24px !important;
+  text-align: center !important;
+  align-items: center !important;
+  justify-content: center !important;
+  transform-origin: center center !important;
+  margin: 0 auto !important;
+}
+
+body.fullscreen-mode #mini-player-left.hidden + #lyrics-section .lyric-primary,
+#app.fullscreen-mode #mini-player-left.hidden + #lyrics-section .lyric-primary {
+  text-align: center !important;
+}
+
+body.fullscreen-mode .mini-title-row:not(.hidden),
+#app.fullscreen-mode .mini-title-row:not(.hidden) {
+  width: 100% !important;
+  max-width: 350px !important;
+  align-self: stretch !important;
+  margin: 6px 0 !important;
+  text-align: center !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-sizing: border-box !important;
+}
+
+body.fullscreen-mode .mini-title,
+#app.fullscreen-mode .mini-title {
+  font-size: 24px !important;
+  line-height: 1.3 !important;
+  letter-spacing: 0.3px !important;
+  text-align: center !important;
+}
+
+body.fullscreen-mode .mini-artist,
+#app.fullscreen-mode .mini-artist {
+  font-size: 15px !important;
+  margin-top: 4px !important;
+  text-align: center !important;
+}
+
+body.fullscreen-mode #lyrics-container,
+#app.fullscreen-mode #lyrics-container {
+  padding-right: 36px !important;
+  box-sizing: border-box !important;
+}
+
+body.fullscreen-mode .lyric-line,
+#app.fullscreen-mode .lyric-line {
+  padding: 10px 36px 10px 0 !important;
+  box-sizing: border-box !important;
+  min-height: 58px !important;
+}
+
+body.fullscreen-mode .lyric-line.active,
+#app.fullscreen-mode .lyric-line.active {
+  transform: scale(1.0) translateZ(0) !important;
+}
+
+body.fullscreen-mode .lyric-line.future,
+#app.fullscreen-mode .lyric-line.future,
+body.fullscreen-mode .lyric-line.past,
+#app.fullscreen-mode .lyric-line.past {
+  transform: scale(0.50) translateZ(0) !important;
+}
+
+body.fullscreen-mode .instrumental-note-box {
+  width: 48px;
+  height: 64px;
+}
+
+/* ═══════════════════════════════════════════════════
+   FULLSCREEN HARDWARE COMPOSITING & SMOOTH SCROLL ENGINE
+   ═══════════════════════════════════════════════════ */
+body.fullscreen-mode #lyrics-container,
+#app.fullscreen-mode #lyrics-container {
+  overflow: hidden !important;
+}
+
+body.fullscreen-mode #lyrics-scroller,
+#app.fullscreen-mode #lyrics-scroller {
+  will-change: transform;
+  transform: translate3d(0, 0, 0);
+  transition: transform 650ms cubic-bezier(0.2, 0.9, 0.25, 1) !important;
+}
+
+body.fullscreen-mode .lyric-line,
+#app.fullscreen-mode .lyric-line {
+  will-change: transform, opacity, filter;
+  backface-visibility: hidden;
+}
+
+body.fullscreen-mode #ambient-glow,
+#app.fullscreen-mode #ambient-glow {
+  animation: none !important;
+}
+
+body.fullscreen-mode .p5-decor,
+#app.fullscreen-mode .p5-decor {
+  animation: none !important;
+}
+
+/* ═══════════════════════════════════════════════════
+   CRITICAL PASS-THROUGH & 100% TRANSPARENCY RULES
+   ═══════════════════════════════════════════════════ */
+body:not(.unlocked) {
+  background: transparent !important;
+}
+
+body:not(.unlocked) #app {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+body:not(.unlocked) #ambient-glow,
+body:not(.unlocked) #top-bar,
+body:not(.unlocked) #left-actions,
+body:not(.unlocked) #status,
+body:not(.unlocked) #hint {
+  display: none !important;
+}
+
+/* In locked mode, all non-interactive background ignores mouse */
+body:not(.unlocked) #lyrics-section,
+body:not(.unlocked) #lyrics-container,
+body:not(.unlocked) #lyrics-scroller,
+body:not(.unlocked) .lyric-line {
+  pointer-events: none !important;
+}
+
+/* Only interactive elements (.mini-player-interactive) allow mouse */
+.mini-player-interactive,
+#mini-player-left,
+#mini-player-left *,
+.mini-artwork-container,
+.mini-artwork-overlay,
+.mini-ctrl-btn,
+.mini-progress-box,
+.mini-title-row {
+  pointer-events: auto !important;
+}
+
+body:not(.unlocked) .mini-artwork-container:hover .mini-artwork-overlay,
+body:not(.unlocked) .mini-artwork-container.hover-active .mini-artwork-overlay,
+body:not(.unlocked).interactive-active .mini-artwork-container:hover .mini-artwork-overlay {
+  opacity: 1 !important;
+  pointer-events: auto !important;
+  visibility: visible !important;
+}
+
+/* =========================================================================
+   PERSONA 5 / P5R EXCLUSIVE THEME & BOXCHAR CUTOUT TYPOGRAPHY SYSTEM
+   ========================================================================= */
+
+:root {
+  --p5-red: #ff0022;
+  --p5-cyan: #1cfeff;
+  --p5-black: #0b0b0d;
+  --p5-white: #ffffff;
+  --p5-zig-red: polygon(100% 0, 100% 100%, 0% 100%, 0% 70%, 5% 60%, 12% 64%, 19% 52%, 26% 58%, 33% 45%, 40% 52%, 47% 38%, 54% 46%, 61% 32%, 68% 40%, 75% 26%, 82% 34%, 89% 21%, 96% 28%, 100% 16%);
+  --p5-zig-white: polygon(100% 0, 100% 100%, 0% 100%, 0% 73%, 5% 63%, 12% 67%, 19% 55%, 26% 61%, 33% 48%, 40% 55%, 47% 41%, 54% 49%, 61% 35%, 68% 43%, 75% 29%, 82% 37%, 89% 24%, 96% 31%, 100% 19%);
+}
+
+/* Background layers when in P5 mode */
+#app.theme-p5 #p5-decor-container {
+  display: block;
+}
+
+.p5-decor-container {
+  display: none;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 0;
+  border-radius: inherit;
+  transition: opacity 0.3s ease;
+}
+
+body:not(.unlocked) #app.theme-p5 .p5-decor-container {
+  opacity: max(0.45, var(--locked-bg-opacity, 0.45));
+}
+
+.p5-bg {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* Persona 5 Wallpaper Background */
+.p5-wallpaper {
+  position: absolute;
+  inset: -20px;
+  /* Slight bleed to avoid blur clipping boundary */
+  background-image: url('p5-wallpaper.png');
+  background-size: cover;
+  background-position: center top;
+  /* 以中上为中心丝滑裁剪 */
+  background-repeat: no-repeat;
+  z-index: 1;
+  transform: translateZ(0);
+  transition: filter 0.5s cubic-bezier(0.2, 0.9, 0.25, 1),
+    -webkit-filter 0.5s cubic-bezier(0.2, 0.9, 0.25, 1);
+}
+
+/* 窗口拉伸/裁剪时：先渐渐丝滑模糊背景，裁剪完毕后渐渐丝滑变清楚 */
+.p5-wallpaper.is-resizing,
+body.window-resizing .p5-wallpaper {
+  filter: blur(14px) brightness(0.92);
+  -webkit-filter: blur(14px) brightness(0.92);
+  transition: filter 0.18s ease-out, -webkit-filter 0.18s ease-out !important;
+}
+
+/* 保护层：轻度暗色晕影与红黑渐变，确保前景贴纸歌词与专辑控件清晰 */
+.p5-wallpaper-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg,
+      rgba(11, 11, 13, 0.30) 0%,
+      rgba(11, 11, 13, 0.45) 50%,
+      rgba(255, 0, 34, 0.15) 75%,
+      rgba(11, 11, 13, 0.65) 100%);
+  z-index: 2;
+  pointer-events: none;
+}
+
+/* 隐藏旧版多层高开销多边形背景与旋转动画，释放 100% GPU 算力保证丝滑 */
+.p5-bg {
+  display: none !important;
+}
+
+.p5-decor {
+  display: none !important;
+  animation: none !important;
+}
+
+.p5-brand-tag {
+  position: absolute;
+  top: 8px;
+  left: 14px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+  user-select: none;
+}
+
+.p5-brand-main {
+  background: #fff;
+  color: #000;
+  font-family: 'Anton', 'Impact', sans-serif;
+  font-size: 11px;
+  letter-spacing: 2px;
+  padding: 3px 8px;
+  transform: skewX(-10deg) rotate(-2deg);
+  box-shadow: 3px 3px 0 var(--p5-red);
+}
+
+.p5-brand-sub {
+  font-family: 'Oswald', 'Impact', sans-serif;
+  font-size: 9px;
+  letter-spacing: 3px;
+  color: rgba(255, 255, 255, 0.75);
+  font-weight: 700;
+  text-shadow: 1px 1px 0 #000;
+}
+
+@keyframes p5-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes p5-spin-rev {
+  to {
+    transform: rotate(-360deg);
+  }
+}
+
+@keyframes p5-microjit {
+  0% {
+    transform: skewX(-4deg) rotate(-0.5deg);
+  }
+
+  100% {
+    transform: skewX(-3.5deg) rotate(-0.2deg);
+  }
+}
+
+/* ── Container Override in P5 Mode ── */
+#app.theme-p5 {
+  background: #0b0b0d !important;
+  border-color: #000000 !important;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.85), inset 0 0 0 2px rgba(255, 0, 34, 0.4) !important;
+}
+
+/* ── Left Mini-Player in P5 Theme ── */
+#app.theme-p5 .mini-artwork-container {
+  transform: skewX(-6deg) rotate(-1.5deg);
+  border: 3px solid #000 !important;
+  box-shadow: 5px 5px 0 var(--p5-red) !important;
+  border-radius: 4px !important;
+  overflow: hidden;
+  background: #000 !important;
+  transition: transform 0.2s cubic-bezier(0.2, 1.4, 0.3, 1), box-shadow 0.2s ease;
+}
+
+#app.theme-p5 .mini-artwork-container:hover,
+#app.theme-p5 .mini-artwork-container.hover-active {
+  transform: skewX(-6deg) rotate(-0.5deg) scale(1.04);
+  box-shadow: 7px 7px 0 var(--p5-cyan) !important;
+}
+
+/* P5 取消专辑图片渲染滤镜及毛玻璃滤镜 */
+#app.theme-p5 .mini-artwork-img,
+body.theme-p5 .mini-artwork-img {
+  image-rendering: auto !important;
+  filter: none !important;
+  -webkit-filter: none !important;
+}
+
+#app.theme-p5 .mini-artwork-container,
+body.theme-p5 .mini-artwork-container {
+  filter: none !important;
+  -webkit-filter: none !important;
+}
+
+#app.theme-p5 .mini-artwork-overlay,
+body.theme-p5 .mini-artwork-overlay {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+#app.theme-p5 .mini-ctrl-btn {
+  background: #ffffff !important;
+  color: #000000 !important;
+  transform: skewX(-8deg);
+  border-radius: 0 !important;
+  box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.85) !important;
+  border: 1px solid #000 !important;
+  transition: transform 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+
+#app.theme-p5 .mini-ctrl-btn:hover {
+  background: var(--p5-red) !important;
+  color: #ffffff !important;
+  transform: skewX(-8deg) scale(1.15);
+}
+
+#app.theme-p5 .icon-button,
+#app.theme-p5 .next-button,
+#app.theme-p5 .offset-button {
+  background: #000000 !important;
+  border: 1.5px solid #ffffff !important;
+  border-radius: 0 !important;
+  box-shadow: 2px 2px 0 var(--p5-red) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  color: #ffffff !important;
+  transform: skewX(-8deg) !important;
+}
+
+#app.theme-p5 .icon-button:hover,
+#app.theme-p5 .next-button:hover,
+#app.theme-p5 .offset-button:hover {
+  background: var(--p5-red) !important;
+  border-color: #ffffff !important;
+  box-shadow: 3px 3px 0 #000000 !important;
+  color: #ffffff !important;
+  transform: skewX(-8deg) scale(1.1) !important;
+}
+
+#app.theme-p5 .mini-play-btn {
+  background: var(--p5-red) !important;
+  color: #ffffff !important;
+  box-shadow: 4px 4px 0 #000 !important;
+  border-radius: 0 !important;
+  border: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+#app.theme-p5 .mini-play-btn:hover {
+  background: #ffffff !important;
+  color: var(--p5-red) !important;
+}
+
+#app.theme-p5 .mini-title {
+  font-family: 'Anton', 'Impact', 'Oswald', sans-serif !important;
+  font-size: 15px !important;
+  letter-spacing: 1px;
+  transform: skewX(-6deg) rotate(-1deg);
+  text-transform: uppercase;
+  color: #ffffff !important;
+  text-shadow: 2px 2px 0 var(--p5-red), 3px 3px 0 #000 !important;
+}
+
+#app.theme-p5 .mini-artist {
+  font-family: 'Oswald', 'Arial Black', sans-serif !important;
+  color: var(--p5-cyan) !important;
+  font-weight: 700 !important;
+  letter-spacing: 2px !important;
+  text-transform: uppercase;
+  text-shadow: 1.5px 1.5px 0 #000 !important;
+  transform: skewX(-4deg);
+}
+
+#app.theme-p5 .mini-progress-track {
+  background: rgba(255, 255, 255, 0.2) !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35) !important;
+  transform: skewX(-14deg);
+  border-radius: 0 !important;
+  height: 6px !important;
+}
+
+#app.theme-p5 .mini-progress-fill {
+  background: repeating-linear-gradient(-55deg, var(--p5-red) 0 8px, #ffffff 8px 12px) !important;
+  border-radius: 0 !important;
+}
+
+#app.theme-p5 .mini-progress-thumb {
+  width: 10px !important;
+  height: 14px !important;
+  top: -4px !important;
+  border-radius: 0 !important;
+  background: #ffffff !important;
+  clip-path: polygon(0 0, 100% 0, 100% 70%, 50% 100%, 0 70%) !important;
+  box-shadow: 2px 2px 0 #000 !important;
+}
+
+#app.theme-p5 .mini-time-row {
+  font-family: 'Oswald', sans-serif !important;
+  letter-spacing: 1.5px;
+  font-size: 11px !important;
+  color: rgba(255, 255, 255, 0.9) !important;
+  text-shadow: 1px 1px 0 #000 !important;
+}
+
+/* ── Persona 5 BoxChar Cutout Lyrics ── */
+#app.theme-p5 .lyric-line {
+  font-family: 'Anton', 'Oswald', 'Impact', "Microsoft YaHei", sans-serif !important;
+  overflow: visible !important;
+  letter-spacing: 0.2px;
+  padding: 3px 8px !important;
+  line-height: 1.35 !important;
+  transform-origin: center center;
+  transition: transform 650ms cubic-bezier(0.2, 0.9, 0.25, 1), opacity 400ms ease;
+}
+
+#app.theme-p5 .lyric-line .p5-box {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 1px 1.5px;
+  padding: 1px 3.5px;
+  box-sizing: border-box;
+  font-weight: 800;
+  text-transform: uppercase;
+  transform: translateY(var(--p5-dy, 0px)) rotate(var(--p5-rot, 0deg)) skewX(var(--p5-skew, -5deg));
+  transform-origin: center center;
+  transition: transform 0.15s ease, background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+  user-select: none;
+  vertical-align: middle;
+  border-radius: 1px;
+}
+
+#app.theme-p5 .lyric-line .p5-box-inner {
+  display: inline-block;
+  transform: skewX(calc(-1 * var(--p5-skew, -5deg)));
+}
+
+/* P5 Box Variant Stickers */
+#app.theme-p5 .lyric-line .p5-box-first {
+  background: #000000 !important;
+  color: #ffffff !important;
+  border: 1.5px solid var(--p5-red) !important;
+  box-shadow: 2px 2px 0 #000, 3px 3px 0 var(--p5-red) !important;
+}
+
+#app.theme-p5 .lyric-line .p5-box-white {
+  background: #ffffff !important;
+  color: #0b0b0d !important;
+  box-shadow: 1.5px 1.5px 0 var(--p5-red), 2.5px 2.5px 0 #000 !important;
+}
+
+#app.theme-p5 .lyric-line .p5-box-black {
+  background: #0b0b0d !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.35) !important;
+  box-shadow: 1.5px 1.5px 0 #000 !important;
+}
+
+#app.theme-p5 .lyric-line .p5-box-red {
+  background: var(--p5-red) !important;
+  color: #ffffff !important;
+  box-shadow: 2px 2px 0 #000 !important;
+}
+
+/* Active Line Styling in P5: 在唱行 100% (scale(1.0)) */
+#app.theme-p5 .lyric-line.active {
+  opacity: 1 !important;
+  z-index: 10;
+  transform: scale(1.0) translateY(0px) translateZ(0) !important;
+  filter: blur(0px) !important;
+  transition: transform 450ms cubic-bezier(0.2, 0.9, 0.25, 1),
+    opacity 350ms ease,
+    filter 350ms ease !important;
+}
+
+#app.theme-p5.is-playing .lyric-line.active .p5-box-inner {
+  animation: none !important;
+}
+
+#app.theme-p5 .lyric-line.active .p5-box {
+  box-shadow: 2.5px 2.5px 0 #000, 3px 3px 0 rgba(255, 0, 34, 0.6) !important;
+}
+
+/* Real-time Karaoke Word State in P5 (Electric Cyan Highlighting & Glow) */
+#app.theme-p5 .lyric-line.active .p5-box[data-word-state="active"] {
+  background: var(--p5-cyan) !important;
+  color: #000000 !important;
+  border: 1.5px solid #ffffff !important;
+  box-shadow: 0 0 12px var(--p5-cyan), 3px 3px 0 #000 !important;
+  transform: translateY(calc(var(--p5-dy, 0px) - 2px)) rotate(var(--p5-rot, 0deg)) skewX(var(--p5-skew, -5deg)) scale(1.08);
+  z-index: 5;
+}
+
+/* P5 模式：唱过的字保持高亮纯白剪贴块，黑字白底，绝不恢复原本红/黑底色！ */
+#app.theme-p5 .lyric-line.active .p5-box[data-word-state="past"] {
+  background: #ffffff !important;
+  color: #0b0b0d !important;
+  border: 1.5px solid #ffffff !important;
+  box-shadow: 2px 2px 0 #000, 3px 3px 0 rgba(255, 255, 255, 0.4) !important;
+  opacity: 1 !important;
+  transform: translateY(var(--p5-dy, 0px)) rotate(var(--p5-rot, 0deg)) skewX(var(--p5-skew, -5deg)) scale(1.02);
+}
+
+#app.theme-p5 .lyric-line.active .p5-box[data-word-state="past"] .p5-inner {
+  color: #0b0b0d !important;
+  -webkit-text-fill-color: #0b0b0d !important;
+}
+
+/* Inactive (Past/Future) Lines in P5: 唱后与未唱行 50% (scale(0.50)) */
+#app.theme-p5 .lyric-line.past {
+  opacity: 0 !important;
+  transform: scale(0.50) translateZ(0) !important;
+  filter: blur(2px) !important;
+  -webkit-filter: blur(2px) !important;
+  pointer-events: none !important;
+  transition: transform 650ms cubic-bezier(0.2, 0.9, 0.25, 1),
+    opacity 450ms ease,
+    filter 450ms ease,
+    -webkit-filter 450ms ease !important;
+}
+
+/* 刚刚唱完离开的上一行 (relIndex === -1)：短暂保留微弱剪影，严格保持 50% 比例 */
+#app.theme-p5 .lyric-line[data-rel="-1"] {
+  opacity: 0.16 !important;
+  transform: scale(0.50) translateZ(0) !important;
+  filter: blur(1.5px) !important;
+  -webkit-filter: blur(1.5px) !important;
+}
+
+/* 隐藏过往更久的历史行，彻底终结 P5 模式多层贴纸积压造成的卡顿 */
+#app.theme-p5 .lyric-line[data-rel^="-2"],
+#app.theme-p5 .lyric-line[data-rel^="-3"],
+#app.theme-p5 .lyric-line[data-rel^="-4"],
+#app.theme-p5 .lyric-line[data-rel^="-5"],
+#app.theme-p5 .lyric-line[data-rel^="-6"],
+#app.theme-p5 .lyric-line[data-rel^="-7"],
+#app.theme-p5 .lyric-line[data-rel^="-8"],
+#app.theme-p5 .lyric-line[data-rel^="-9"] {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  filter: none !important;
+  -webkit-filter: none !important;
+}
+
+#app.theme-p5 .lyric-line.future {
+  opacity: 0.45 !important;
+  filter: blur(1.5px) !important;
+  -webkit-filter: blur(1.5px) !important;
+  transform: scale(0.50) translateZ(0) !important;
+  transition: transform 650ms cubic-bezier(0.2, 0.9, 0.25, 1),
+    opacity 1000ms cubic-bezier(0.25, 0.1, 0.25, 1),
+    filter 1000ms cubic-bezier(0.25, 0.1, 0.25, 1),
+    -webkit-filter 1000ms cubic-bezier(0.25, 0.1, 0.25, 1) !important;
+}
+
+/* 较远未来行淡化并不挂滤镜，保证极限流畅 */
+#app.theme-p5 .lyric-line[data-rel="3"],
+#app.theme-p5 .lyric-line[data-rel="4"],
+#app.theme-p5 .lyric-line[data-rel="5"],
+#app.theme-p5 .lyric-line[data-rel="6"],
+#app.theme-p5 .lyric-line[data-rel="7"],
+#app.theme-p5 .lyric-line[data-rel="8"],
+#app.theme-p5 .lyric-line[data-rel="9"] {
+  opacity: 0.18 !important;
+  filter: none !important;
+  -webkit-filter: none !important;
+}
+
+/* P5 模式开唱前 1 秒丝滑预热对焦：仅从模糊渐变到清晰（零垂直位移），绝不提前放大，严格保持未唱 50% 尺寸！ */
+#app.theme-p5 .lyric-line.future.pre-focus,
+#app.theme-p5 .lyric-line[data-rel="1"].pre-focus {
+  opacity: 0.88 !important;
+  filter: blur(0px) !important;
+  -webkit-filter: blur(0px) !important;
+  transform: scale(0.50) translateZ(0) !important;
+  transition: opacity 1000ms cubic-bezier(0.25, 0.1, 0.25, 1),
+    filter 1000ms cubic-bezier(0.25, 0.1, 0.25, 1),
+    -webkit-filter 1000ms cubic-bezier(0.25, 0.1, 0.25, 1) !important;
+}
+
+/* Secondary Lyrics (Translation / Romaji) in P5 */
+#app.theme-p5 .lyric-secondary {
+  margin-top: 3px;
+  font-family: 'Oswald', 'Microsoft YaHei', sans-serif !important;
+  font-size: 0.65em !important;
+  color: var(--p5-cyan) !important;
+  font-weight: 600;
+  letter-spacing: 1px;
+  text-shadow: 1px 1px 0 #000 !important;
+  transform: skewX(-5deg);
+  display: inline-block;
+  background: rgba(0, 0, 0, 0.8);
+  padding: 1px 6px;
+  border-left: 3px solid var(--p5-red);
+  line-height: 1.25;
+}
+
+/* Instrumental Line in P5 */
+#app.theme-p5 .lyric-line.instrumental-line .note-svg {
+  filter: drop-shadow(3px 3px 0 var(--p5-red));
+}
+
+#app.theme-p5 .lyric-line.instrumental-line .note-path-bg {
+  stroke: #ffffff;
+  fill: #000000;
+}
+
+#app.theme-p5 .lyric-line.instrumental-line .note-path-fill {
+  fill: var(--p5-cyan) !important;
+}
+
+/* ═══════════════════════════════════════════════════
+   WIRELESS SHARE & REMOTE SUB-SCREEN MODAL STYLES
+   ═══════════════════════════════════════════════════ */
+.share-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.70);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 1;
+  transition: opacity 0.25s ease, visibility 0.25s ease;
+  pointer-events: auto !important;
+}
+
+.share-modal-overlay.hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none !important;
+}
+
+.share-modal-card {
+  width: 90%;
+  max-width: 360px;
+  background: rgba(22, 22, 26, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.08);
+  border-radius: 18px;
+  padding: 20px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  color: #fff;
+  transform: scale(1);
+  transition: transform 0.25s cubic-bezier(0.2, 0.9, 0.25, 1);
+  pointer-events: auto !important;
+}
+
+.share-modal-overlay.hidden .share-modal-card {
+  transform: scale(0.92);
+}
+
+.share-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.share-modal-title {
+  font-size: 16px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  letter-spacing: 0.5px;
+}
+
+.share-close-btn {
+  background: rgba(255, 255, 255, 0.1);
+  border: none;
+  color: rgba(255, 255, 255, 0.75);
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  font-size: 18px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.2s, color 0.2s;
+}
+
+.share-close-btn:hover {
+  background: rgba(255, 255, 255, 0.2);
+  color: #fff;
+}
+
+.share-network-switch {
+  display: flex;
+  background: rgba(0, 0, 0, 0.4);
+  border-radius: 10px;
+  padding: 3px;
+  gap: 4px;
+}
+
+.share-tab {
+  flex: 1;
+  background: transparent;
+  border: none;
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 6px 4px;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  text-align: center;
+}
+
+.share-tab.active {
+  background: rgba(255, 255, 255, 0.15);
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+}
+
+.share-qr-wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 0;
+}
+
+.share-qrcode-canvas {
+  background: #ffffff;
+  padding: 12px;
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 174px;
+  height: 174px;
+}
+
+.share-qrcode-canvas img,
+.share-qrcode-canvas canvas {
+  width: 150px !important;
+  height: 150px !important;
+  display: block;
+}
+
+.share-qr-hint {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.5);
+  letter-spacing: 0.2px;
+}
+
+.share-room-badge-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: rgba(0, 0, 0, 0.35);
+  padding: 8px 12px;
+  border-radius: 10px;
+}
+
+.share-room-badge {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.room-label {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.room-val {
+  font-family: 'Oswald', monospace;
+  font-size: 17px;
+  font-weight: 700;
+  color: #00f0ff;
+  letter-spacing: 2px;
+}
+
+.share-action-mini {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  font-size: 12px;
+  opacity: 0.7;
+  transition: opacity 0.2s, transform 0.2s;
+}
+
+.share-action-mini:hover {
+  opacity: 1;
+  transform: rotate(90deg);
+}
+
+.share-sync-status {
+  font-size: 11px;
+  color: #00ff88;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+
+.share-sync-status .status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #00ff88;
+  box-shadow: 0 0 6px #00ff88;
+}
+
+.share-url-box {
+  display: flex;
+  gap: 6px;
+}
+
+.share-url-input {
+  flex: 1;
+  background: rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 11px;
+  padding: 8px 10px;
+  font-family: monospace;
+  outline: none;
+}
+
+.share-copy-btn {
+  background: #ffffff;
+  color: #0b0b0d;
+  border: none;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 0 12px;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.15s;
+  white-space: nowrap;
+}
+
+.share-copy-btn:active {
+  transform: scale(0.94);
+}
+
+.share-tips {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.45);
+  line-height: 1.45;
+  background: rgba(255, 255, 255, 0.04);
+  padding: 8px 10px;
+  border-radius: 8px;
+  border-left: 2px solid #00f0ff;
+}
+
+/* =========================================================================
+   PERSONA 3 RELOAD (P3R) THEME STYLES - MOON & DEEP SEA CAUSTICS
+   ========================================================================= */
+
+@font-face {
+  font-family: 'P3R-Montserrat';
+  src: url('fonts/Montserrat-ExtraBoldItalic.ttf') format('truetype');
+  font-weight: 800;
+  font-style: italic;
+}
+
+@font-face {
+  font-family: 'P3R-Montserrat';
+  src: url('fonts/Montserrat-SemiBoldItalic.ttf') format('truetype');
+  font-weight: 600;
+  font-style: italic;
+}
+
+@font-face {
+  font-family: 'P3R-Montserrat';
+  src: url('fonts/Montserrat-BlackItalic.ttf') format('truetype');
+  font-weight: 900;
+  font-style: italic;
+}
+
+:root {
+  --p3r-navy: #040c1a;
+  --p3r-deep-blue: #091c36;
+  --p3r-blue: #0066cc;
+  --p3r-cyan: #00d2ff;
+  --p3r-ice: #8ffffe;
+  --p3r-gold: #ffd200;
+  --p3r-white: #ffffff;
+}
+
+/* Background layers when in P3R mode */
+#app.theme-p3r #p3r-decor-container {
+  display: block;
+}
+
+.p3r-decor-container {
+  display: none;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 0;
+  border-radius: inherit;
+  transition: opacity 0.4s ease;
+  contain: strict;
+  transform: translateZ(0);
+  will-change: transform;
+}
+
+body:not(.unlocked) #app.theme-p3r .p3r-decor-container {
+  opacity: max(0.65, var(--locked-bg-opacity, 0.65));
+}
+
+/* Official Atlus Persona 3 Reload Dynamic Background Video */
+.p3r-bg-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  transform: translateZ(0);
+  backface-visibility: hidden;
+}
+
+.p3r-bg-video.loop-video {
+  z-index: 1;
+}
+
+.p3r-bg-video.intro-video {
+  z-index: 2;
+  transition: opacity 0.5s ease-out;
+}
+
+/* Protective Vignette / Gradient Overlay for Lyrics Contrast */
+.p3r-wallpaper-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg,
+      rgba(0, 8, 25, 0.0) 0%,
+      rgba(0, 8, 25, 0.05) 32%,
+      rgba(0, 14, 40, 0.35) 60%,
+      rgba(0, 18, 50, 0.72) 100%);
+  z-index: 3;
+  pointer-events: none;
+}
+
+.p3r-brand-tag {
+  position: absolute;
+  top: 10px;
+  left: 14px;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  pointer-events: none;
+  user-select: none;
+}
+
+.p3r-brand-logo {
+  height: 22px;
+  width: auto;
+  filter: drop-shadow(0 0 10px rgba(0, 210, 255, 0.75));
+}
+
+.p3r-brand-sub {
+  color: #38bdf8;
+  font-family: 'P3R-Montserrat', 'Montserrat', sans-serif !important;
+  font-size: 9px;
+  font-weight: 700;
+  font-style: italic;
+  letter-spacing: 2.2px;
+  text-transform: uppercase;
+  text-shadow: 0 0 8px rgba(0, 210, 255, 0.6);
+}
+
+/* ── Persona 3 Reload: Small Window (Overlay Mode) — Layout identical to Album/P5 mode (Covers background Makoto) ── */
+body:not(.fullscreen-mode) #app.theme-p3r,
+#app.theme-p3r:not(.fullscreen-mode) {
+  background: transparent !important;
+  border: none !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  outline: none !important;
+  padding: 0 !important;
+  gap: 0 !important;
+}
+
+/* 小窗视频背景：全屏覆盖在底层，UI内容自然悬浮其上遮挡 */
+body:not(.fullscreen-mode) #app.theme-p3r .p3r-bg-video,
+#app.theme-p3r:not(.fullscreen-mode) .p3r-bg-video {
+  object-fit: cover !important;
+  object-position: center !important;
+}
+
+/* 小窗背景遮罩：深海蓝渐变，确保歌词与信息全屏清晰可见 */
+body:not(.fullscreen-mode) .p3r-wallpaper-overlay {
+  background: linear-gradient(135deg,
+      rgba(0, 10, 30, 0.68) 0%,
+      rgba(0, 14, 40, 0.6) 50%,
+      rgba(0, 18, 50, 0.78) 100%) !important;
+}
+
+/* 小窗模式下水印微调到右上角，不干扰左侧专辑封面 */
+body:not(.fullscreen-mode) .p3r-brand-tag {
+  top: 8px !important;
+  left: auto !important;
+  right: 14px !important;
+  opacity: 0.45 !important;
+}
+
+/* Fullscreen Mode: Atlus Widescreen Layout */
+body.fullscreen-mode #app.theme-p3r,
+#app.theme-p3r.fullscreen-mode {
+  background: transparent !important;
+  border: none !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  outline: none !important;
+  padding-left: clamp(480px, 35vw, 680px) !important;
+  /* Clears Makoto on left in fullscreen */
+  padding-right: 24px !important;
+  padding-top: 28px !important;
+  padding-bottom: 24px !important;
+  gap: 16px !important;
+}
+
+body.fullscreen-mode #app.theme-p3r .p3r-bg-video,
+#app.theme-p3r.fullscreen-mode .p3r-bg-video {
+  object-fit: cover !important;
+  object-position: 18% 50% !important;
+}
+
+/* Main Content: Full-width Vertical Stack in small window (Standard Album/P5 layout) & fullscreen */
+body:not(.fullscreen-mode) #app.theme-p3r #main-content,
+#app.theme-p3r:not(.fullscreen-mode) #main-content {
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+  padding: 6px 16px 12px 16px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 12px !important;
+  height: calc(100% - 44px) !important;
+  min-height: 0 !important;
+  box-sizing: border-box !important;
+}
+
+body.fullscreen-mode #app.theme-p3r #main-content,
+#app.theme-p3r.fullscreen-mode #main-content {
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  justify-content: flex-start !important;
+  gap: 12px !important;
+  height: calc(100% - 44px) !important;
+  min-height: 0 !important;
+  box-sizing: border-box !important;
+}
+
+/* Mini Player Header: In small window, normal Album/P5 layout covering Makoto */
+body:not(.fullscreen-mode) #app.theme-p3r #mini-player-left,
+#app.theme-p3r:not(.fullscreen-mode) #mini-player-left {
+  z-index: 10;
+  position: relative;
+  flex: 0 0 auto !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 14px !important;
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border-radius: 0 !important;
+  border: none !important;
+  box-shadow: none !important;
+  box-sizing: border-box !important;
+  height: auto !important;
+  min-height: auto !important;
+}
+
+body.fullscreen-mode #app.theme-p3r #mini-player-left,
+#app.theme-p3r.fullscreen-mode #mini-player-left {
+  z-index: 10;
+  position: relative;
+  flex: 0 0 auto !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  margin: 38px 0 14px 0 !important;
+  padding: 0 !important;
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 18px !important;
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border-radius: 0 !important;
+  border: none !important;
+  box-shadow: none !important;
+  box-sizing: border-box !important;
+  height: auto !important;
+  min-height: clamp(100px, 20vh, 160px) !important;
+}
+
+#app.theme-p3r .mini-artwork-container {
+  width: clamp(86px, 18vh, 115px) !important;
+  height: clamp(86px, 18vh, 115px) !important;
+  flex-shrink: 0 !important;
+  aspect-ratio: 1 / 1 !important;
+  border-radius: 20px !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.45) !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  backdrop-filter: blur(20px) saturate(180%) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(180%) !important;
+  box-shadow:
+    0 12px 32px rgba(0, 12, 36, 0.45),
+    0 0 20px rgba(0, 210, 255, 0.28),
+    inset 0 1.5px 2px rgba(255, 255, 255, 0.7),
+    inset 0 -1.5px 2px rgba(0, 20, 50, 0.35) !important;
+  overflow: hidden;
+  transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.3, 1), box-shadow 0.25s ease, border-color 0.25s ease;
+}
+
+body.fullscreen-mode #app.theme-p3r .mini-artwork-container,
+#app.theme-p3r.fullscreen-mode .mini-artwork-container {
+  width: clamp(125px, 20vh, 170px) !important;
+  height: clamp(125px, 20vh, 170px) !important;
+  border-radius: 26px !important;
+}
+
+#app.theme-p3r .mini-artwork-container:hover,
+#app.theme-p3r .mini-artwork-container.hover-active {
+  transform: scale(1.04);
+  border-color: rgba(255, 255, 255, 0.8) !important;
+  box-shadow:
+    0 16px 44px rgba(0, 12, 36, 0.6),
+    0 0 32px rgba(0, 229, 255, 0.65),
+    inset 0 2px 3px rgba(255, 255, 255, 0.9),
+    inset 0 -2px 3px rgba(0, 25, 60, 0.4) !important;
+}
+
+/* P3R 取消专辑图片渲染滤镜 & 圆角贴合液态玻璃外壳 */
+#app.theme-p3r .mini-artwork-img,
+body.theme-p3r .mini-artwork-img {
+  image-rendering: auto !important;
+  filter: none !important;
+  -webkit-filter: none !important;
+  border-radius: 18px !important;
+}
+
+body.fullscreen-mode #app.theme-p3r .mini-artwork-img,
+#app.theme-p3r.fullscreen-mode .mini-artwork-img {
+  border-radius: 24px !important;
+}
+
+#app.theme-p3r .mini-artwork-container,
+body.theme-p3r .mini-artwork-container {
+  filter: none !important;
+  -webkit-filter: none !important;
+}
+
+/* In P3R theme: controls stay inside artwork overlay on hover, identical to album/P5 mode */
+body:not(.fullscreen-mode) #app.theme-p3r .mini-artwork-container,
+body:not(.fullscreen-mode).theme-p3r .mini-artwork-container,
+#app.theme-p3r:not(.fullscreen-mode) .mini-artwork-container,
+.theme-p3r:not(.fullscreen-mode) .mini-artwork-container {
+  width: 90px !important;
+  height: 90px !important;
+  min-width: 90px !important;
+  min-height: 90px !important;
+  border-radius: 14px !important;
+}
+
+#app.theme-p3r .mini-artwork-overlay,
+body.theme-p3r .mini-artwork-overlay,
+.theme-p3r .mini-artwork-overlay {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 5px !important;
+  padding: 0 4px !important;
+  box-sizing: border-box !important;
+}
+
+/* In P3R small window mode: adapt button sizes to fit cleanly within 90px artwork without clipping */
+body:not(.fullscreen-mode) #app.theme-p3r .mini-artwork-overlay .mini-ctrl-btn,
+body:not(.fullscreen-mode).theme-p3r .mini-artwork-overlay .mini-ctrl-btn,
+body:not(.fullscreen-mode) .theme-p3r .mini-artwork-overlay .mini-ctrl-btn,
+#app.theme-p3r:not(.fullscreen-mode) .mini-artwork-overlay .mini-ctrl-btn,
+.theme-p3r:not(.fullscreen-mode) .mini-artwork-overlay .mini-ctrl-btn {
+  width: 22px !important;
+  height: 22px !important;
+  min-width: 22px !important;
+  min-height: 22px !important;
+  max-width: 22px !important;
+  max-height: 22px !important;
+  padding: 0 !important;
+  flex-shrink: 0 !important;
+}
+
+body:not(.fullscreen-mode) #app.theme-p3r .mini-artwork-overlay .mini-ctrl-btn svg,
+body:not(.fullscreen-mode).theme-p3r .mini-artwork-overlay .mini-ctrl-btn svg,
+body:not(.fullscreen-mode) .theme-p3r .mini-artwork-overlay .mini-ctrl-btn svg,
+#app.theme-p3r:not(.fullscreen-mode) .mini-artwork-overlay .mini-ctrl-btn svg,
+.theme-p3r:not(.fullscreen-mode) .mini-artwork-overlay .mini-ctrl-btn svg {
+  width: 12px !important;
+  height: 12px !important;
+  min-width: 12px !important;
+  min-height: 12px !important;
+}
+
+body:not(.fullscreen-mode) #app.theme-p3r .mini-artwork-overlay .mini-play-btn,
+body:not(.fullscreen-mode).theme-p3r .mini-artwork-overlay .mini-play-btn,
+body:not(.fullscreen-mode) .theme-p3r .mini-artwork-overlay .mini-play-btn,
+#app.theme-p3r:not(.fullscreen-mode) .mini-artwork-overlay .mini-play-btn,
+.theme-p3r:not(.fullscreen-mode) .mini-artwork-overlay .mini-play-btn {
+  width: 32px !important;
+  height: 32px !important;
+  min-width: 32px !important;
+  min-height: 32px !important;
+  max-width: 32px !important;
+  max-height: 32px !important;
+  padding: 0 !important;
+  flex-shrink: 0 !important;
+}
+
+body:not(.fullscreen-mode) #app.theme-p3r .mini-artwork-overlay .mini-play-btn svg,
+body:not(.fullscreen-mode).theme-p3r .mini-artwork-overlay .mini-play-btn svg,
+body:not(.fullscreen-mode) .theme-p3r .mini-artwork-overlay .mini-play-btn svg,
+#app.theme-p3r:not(.fullscreen-mode) .mini-artwork-overlay .mini-play-btn svg,
+.theme-p3r:not(.fullscreen-mode) .mini-artwork-overlay .mini-play-btn svg {
+  width: 16px !important;
+  height: 16px !important;
+  min-width: 16px !important;
+  min-height: 16px !important;
+}
+
+body.fullscreen-mode #app.theme-p3r .mini-artwork-overlay .mini-ctrl-btn,
+#app.theme-p3r.fullscreen-mode .mini-artwork-overlay .mini-ctrl-btn {
+  width: 36px !important;
+  height: 36px !important;
+}
+
+body.fullscreen-mode #app.theme-p3r .mini-artwork-overlay .mini-play-btn,
+#app.theme-p3r.fullscreen-mode .mini-artwork-overlay .mini-play-btn {
+  width: 48px !important;
+  height: 48px !important;
+}
+
+body #app.theme-p3r #mini-controls-row,
+#app.theme-p3r #mini-controls-row,
+body.theme-p3r #mini-controls-row {
+  display: none !important;
+}
+
+/* iOS Liquid Glass Playback Controls with Chromatic Dispersion */
+#app.theme-p3r .mini-ctrl-btn {
+  background: rgba(255, 255, 255, 0.14) !important;
+  backdrop-filter: blur(16px) saturate(180%) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(180%) !important;
+  color: #e0f7ff !important;
+  border-radius: 50% !important;
+  border: 1.2px solid rgba(255, 255, 255, 0.42) !important;
+  box-shadow:
+    inset 0 1.5px 1.5px rgba(255, 255, 255, 0.75),
+    inset 1px 1px 2px rgba(0, 240, 255, 0.45),
+    inset -1px -1px 2px rgba(180, 130, 255, 0.28),
+    inset 0 -1px 2px rgba(0, 20, 50, 0.35),
+    0 6px 18px rgba(0, 15, 45, 0.35),
+    0 0 14px rgba(0, 210, 255, 0.35) !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  cursor: pointer !important;
+  transition: all 0.2s cubic-bezier(0.2, 0.8, 0.3, 1) !important;
+}
+
+#app.theme-p3r .mini-ctrl-btn svg {
+  filter: drop-shadow(0 1px 2px rgba(0, 10, 30, 0.6));
+}
+
+#app.theme-p3r .mini-ctrl-btn:hover {
+  background: rgba(255, 255, 255, 0.28) !important;
+  color: #ffffff !important;
+  border-color: rgba(255, 255, 255, 0.8) !important;
+  box-shadow:
+    inset 0 2px 2px rgba(255, 255, 255, 0.95),
+    inset 1.2px 1.2px 2.5px rgba(0, 255, 255, 0.6),
+    inset -1.2px -1.2px 2.5px rgba(200, 150, 255, 0.35),
+    0 8px 24px rgba(0, 200, 255, 0.6),
+    0 0 20px rgba(0, 220, 255, 0.65) !important;
+  transform: scale(1.1) !important;
+}
+
+#app.theme-p3r .mini-ctrl-btn:active {
+  transform: scale(0.94) !important;
+}
+
+/* iOS Liquid Glass Hero Play/Pause Button */
+#app.theme-p3r .mini-play-btn {
+  background: linear-gradient(135deg, rgba(0, 210, 255, 0.45), rgba(0, 110, 230, 0.4)) !important;
+  backdrop-filter: blur(20px) saturate(200%) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(200%) !important;
+  color: #ffffff !important;
+  border-radius: 50% !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.65) !important;
+  box-shadow:
+    inset 0 2px 2.5px rgba(255, 255, 255, 0.95),
+    inset 1.5px 1.5px 3px rgba(0, 250, 255, 0.6),
+    inset -1.5px -1.5px 3px rgba(190, 140, 255, 0.35),
+    inset 0 -2px 3px rgba(0, 30, 80, 0.4),
+    0 8px 24px rgba(0, 18, 50, 0.45),
+    0 0 24px rgba(0, 210, 255, 0.75) !important;
+}
+
+#app.theme-p3r .mini-play-btn:hover {
+  background: linear-gradient(135deg, rgba(0, 235, 255, 0.7), rgba(0, 140, 255, 0.7)) !important;
+  color: #ffffff !important;
+  border-color: #ffffff !important;
+  box-shadow:
+    inset 0 2px 3px #ffffff,
+    inset 1.8px 1.8px 3.5px rgba(0, 255, 255, 0.8),
+    inset -1.8px -1.8px 3.5px rgba(220, 160, 255, 0.45),
+    0 10px 30px rgba(0, 220, 255, 0.85),
+    0 0 32px rgba(0, 220, 255, 0.9) !important;
+  transform: scale(1.12) !important;
+}
+
+#app.theme-p3r .mini-play-btn:active {
+  transform: scale(0.96) !important;
+}
+
+/* Song Title, Artist & Progress: Full Rightward Expansion (NO 350px width limit!) */
+body #app.theme-p3r .mini-info-col,
+#app.theme-p3r .mini-info-col,
+body.fullscreen-mode #app.theme-p3r .mini-info-col,
+#app.theme-p3r.fullscreen-mode .mini-info-col {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: center !important;
+  gap: 4px !important;
+}
+
+body #app.theme-p3r .mini-title-row,
+#app.theme-p3r .mini-title-row,
+body.fullscreen-mode #app.theme-p3r .mini-title-row,
+#app.theme-p3r.fullscreen-mode .mini-title-row {
+  margin: 0 !important;
+  align-items: flex-start !important;
+  text-align: left !important;
+  width: 100% !important;
+  max-width: 100% !important;
+}
+
+body #app.theme-p3r .mini-title,
+#app.theme-p3r .mini-title,
+body.fullscreen-mode #app.theme-p3r .mini-title,
+#app.theme-p3r.fullscreen-mode .mini-title {
+  width: 100% !important;
+  max-width: 100% !important;
+  font-family: 'P3R-Montserrat', 'Montserrat', sans-serif !important;
+  font-size: clamp(16px, 1.8vw, 26px) !important;
+  font-weight: 800 !important;
+  font-style: italic !important;
+  letter-spacing: 0.8px;
+  color: #00d2ff !important;
+  text-shadow: 0 0 14px rgba(0, 210, 255, 0.85), 0 2px 4px rgba(0, 0, 0, 0.9) !important;
+  justify-content: flex-start !important;
+  text-align: left !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+}
+
+body #app.theme-p3r .mini-artist,
+#app.theme-p3r .mini-artist,
+body.fullscreen-mode #app.theme-p3r .mini-artist,
+#app.theme-p3r.fullscreen-mode .mini-artist {
+  width: 100% !important;
+  max-width: 100% !important;
+  font-family: 'P3R-Montserrat', 'Montserrat', sans-serif !important;
+  color: #67e8f9 !important;
+  font-weight: 600 !important;
+  font-style: italic !important;
+  font-size: clamp(11px, 1.1vw, 15px) !important;
+  letter-spacing: 1.5px !important;
+  text-transform: uppercase;
+  text-shadow: 0 0 8px rgba(0, 102, 204, 0.6) !important;
+  text-align: left !important;
+}
+
+body #app.theme-p3r .mini-progress-box,
+#app.theme-p3r .mini-progress-box,
+body.fullscreen-mode #app.theme-p3r .mini-progress-box,
+#app.theme-p3r.fullscreen-mode .mini-progress-box {
+  width: 100% !important;
+  max-width: 100% !important;
+  padding: 6px 0 !important;
+}
+
+/* iOS Liquid Glass Frosted Capsule Track */
+#app.theme-p3r .mini-progress-track {
+  height: 7px !important;
+  border-radius: 9999px !important;
+  background: rgba(255, 255, 255, 0.16) !important;
+  backdrop-filter: blur(12px) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
+  border: 1px solid rgba(255, 255, 255, 0.3) !important;
+  box-shadow:
+    inset 0 1.5px 2px rgba(0, 10, 30, 0.5),
+    0 1px 2px rgba(255, 255, 255, 0.2) !important;
+  transition: height 0.2s cubic-bezier(0.2, 0.8, 0.3, 1), background 0.2s ease, border-color 0.2s ease !important;
+  position: relative;
+  overflow: visible;
+}
+
+#app.theme-p3r .mini-progress-box:hover .mini-progress-track {
+  height: 9px !important;
+  background: rgba(255, 255, 255, 0.24) !important;
+  border-color: rgba(255, 255, 255, 0.5) !important;
+}
+
+/* Liquid Neon Pill Fill */
+#app.theme-p3r .mini-progress-fill {
+  background: linear-gradient(90deg, rgba(0, 140, 255, 0.9), rgba(0, 235, 255, 0.95)) !important;
+  border-radius: 9999px !important;
+  box-shadow:
+    0 0 16px rgba(0, 229, 255, 0.85),
+    inset 0 1.5px 1.5px rgba(255, 255, 255, 0.8) !important;
+  height: 100% !important;
+  position: relative;
+}
+
+/* Crystal Glass Bead Thumb with Specular Core */
+#app.theme-p3r .mini-progress-thumb {
+  width: 15px !important;
+  height: 15px !important;
+  right: -7px !important;
+  top: 50% !important;
+  transform: translateY(-50%) !important;
+  border-radius: 50% !important;
+  background: radial-gradient(circle at 35% 35%, #ffffff 0%, #b8f0ff 55%, #00d2ff 100%) !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.95) !important;
+  box-shadow:
+    0 2px 8px rgba(0, 15, 45, 0.5),
+    0 0 14px rgba(0, 229, 255, 0.9),
+    inset 0 1px 1px #ffffff !important;
+  transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.3, 1), box-shadow 0.18s ease !important;
+}
+
+#app.theme-p3r .mini-progress-box:hover .mini-progress-thumb {
+  transform: translateY(-50%) scale(1.22) !important;
+  box-shadow:
+    0 3px 12px rgba(0, 15, 45, 0.6),
+    0 0 20px rgba(0, 235, 255, 1),
+    inset 0 1.5px 1.5px #ffffff !important;
+}
+
+/* iOS Style Time Stamp */
+#app.theme-p3r .mini-time-row {
+  color: rgba(210, 245, 255, 0.88) !important;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'P3R-Montserrat', 'Montserrat', sans-serif !important;
+  font-size: 11px !important;
+  font-weight: 500 !important;
+  font-style: normal !important;
+  font-variant-numeric: tabular-nums !important;
+  letter-spacing: 0.4px !important;
+  text-shadow: 0 1px 3px rgba(0, 10, 30, 0.8) !important;
+  margin-top: 4px;
+}
+
+/* Lyrics Section underneath the Mini Player: Full Rightward Expansion (NO 66% width limit!) */
+body #app.theme-p3r #lyrics-section,
+#app.theme-p3r #lyrics-section,
+body.fullscreen-mode #app.theme-p3r #lyrics-section,
+#app.theme-p3r.fullscreen-mode #lyrics-section {
+  flex: 1 1 auto !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  height: auto !important;
+  max-height: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+body #app.theme-p3r #main-content,
+#app.theme-p3r #main-content,
+body #app.theme-p3r #mini-player-left,
+#app.theme-p3r #mini-player-left,
+body #app.theme-p3r #lyrics-section,
+#app.theme-p3r #lyrics-section,
+body #app.theme-p3r #lyrics-container,
+#app.theme-p3r #lyrics-container,
+body #app.theme-p3r #lyrics-scroller,
+#app.theme-p3r #lyrics-scroller {
+  border: none !important;
+  box-shadow: none !important;
+  outline: none !important;
+  background: transparent !important;
+}
+
+body #app.theme-p3r #lyrics-container,
+#app.theme-p3r #lyrics-container,
+body.fullscreen-mode #app.theme-p3r #lyrics-container,
+#app.theme-p3r.fullscreen-mode #lyrics-container {
+  flex: 1 1 auto !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  height: 100% !important;
+  overflow: hidden !important;
+  position: relative !important;
+  padding: 0 16px !important;
+  box-sizing: border-box !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+body.fullscreen-mode #app.theme-p3r #lyrics-scroller,
+#app.theme-p3r.fullscreen-mode #lyrics-scroller {
+  width: 100% !important;
+  max-width: 100% !important;
+  text-align: left !important;
+  align-items: flex-start !important;
+  justify-content: flex-start !important;
+}
+
+/* In small window mode, lyrics are centered like album/P5 mode */
+body:not(.fullscreen-mode) #app.theme-p3r #lyrics-scroller {
+  width: 100% !important;
+  max-width: 100% !important;
+  text-align: center !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+/* ── Lyrics in P3R Theme: Clean font, crisp outline & controlled cyan aura ── */
+body #app.theme-p3r .lyric-line,
+#app.theme-p3r .lyric-line {
+  color: rgba(147, 219, 255, 0.65) !important;
+  font-family: 'P3R-Montserrat', 'Montserrat', system-ui, -apple-system, sans-serif !important;
+  font-style: italic;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  text-shadow: 0 1px 3px rgba(0, 8, 25, 0.9) !important;
+  -webkit-text-stroke: 0.3px rgba(0, 8, 25, 0.75) !important;
+  paint-order: stroke fill;
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 4px 0 !important;
+  padding: 6px 10px !important;
+  box-sizing: border-box !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere !important;
+  word-break: break-word !important;
+  transition: transform 650ms cubic-bezier(0.2, 0.9, 0.25, 1), opacity 0.35s ease !important;
+  contain: layout style;
+  will-change: transform, opacity;
+}
+
+body:not(.fullscreen-mode) #app.theme-p3r .lyric-line {
+  text-align: center !important;
+  align-items: center !important;
+  justify-content: center !important;
+  transform-origin: center center !important;
+}
+
+body.fullscreen-mode #app.theme-p3r .lyric-line,
+#app.theme-p3r.fullscreen-mode .lyric-line {
+  text-align: left !important;
+  align-items: flex-start !important;
+  justify-content: flex-start !important;
+  transform-origin: left center !important;
+}
+
+#app.theme-p3r .lyric-line:hover {
+  color: rgba(224, 242, 254, 0.92) !important;
+  opacity: 0.92 !important;
+}
+
+/* Active Line: High-contrast stroke prevents glare & blinding white wash-out */
+body #app.theme-p3r .lyric-line.active,
+#app.theme-p3r .lyric-line.active,
+body.fullscreen-mode #app.theme-p3r .lyric-line.active,
+#app.theme-p3r.fullscreen-mode .lyric-line.active,
+#app.theme-p3r .lyric-line.active .lyric-primary,
+#app.theme-p3r .lyric-line.light-bg.active,
+#app.theme-p3r .lyric-line.light-bg.active .lyric-primary,
+#app.theme-p3r .lyric-line.dark-bg.active,
+#app.theme-p3r .lyric-line.dark-bg.active .lyric-primary {
+  color: #ffffff !important;
+  font-weight: 850 !important;
+  font-style: italic !important;
+  letter-spacing: 0.6px;
+  -webkit-text-stroke: 0.6px rgba(0, 8, 28, 0.96) !important;
+  paint-order: stroke fill;
+  text-shadow:
+    0 1px 3px rgba(0, 8, 25, 0.98),
+    0 2px 8px rgba(0, 6, 20, 0.92),
+    0 0 10px rgba(0, 210, 255, 0.55),
+    0 0 22px rgba(0, 140, 255, 0.3) !important;
+  transform: scale(1.0) translateZ(0) !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 10px 0 !important;
+  padding: 8px 12px !important;
+  line-height: 1.4 !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere !important;
+  word-break: break-word !important;
+  opacity: 1 !important;
+}
+
+/* Syllable Word Sync Highlight in P3 Blue with clear contrast & Apple Music progressive wipe */
+#app.theme-p3r .lyric-line.active .word {
+  -webkit-text-stroke: 0px !important;
+  overflow: visible !important;
+}
+
+#app.theme-p3r .lyric-line.active:has(.word),
+#app.theme-p3r .lyric-line.active .lyric-primary:has(.word) {
+  -webkit-text-stroke: 0px !important;
+  text-shadow: none !important;
+  overflow: visible !important;
+}
+
+#app.theme-p3r .lyric-line.active .word[data-word-state="upcoming"] {
+  display: inline-block !important;
+  position: relative !important;
+  z-index: 1 !important;
+  overflow: visible !important;
+  background: none !important;
+  -webkit-background-clip: unset !important;
+  -webkit-text-fill-color: #7dd3fc !important;
+  color: #7dd3fc !important;
+  opacity: 0.55 !important;
+  -webkit-text-stroke: 0px !important;
+  text-shadow: none !important;
+  transform: scale(0.98);
+}
+
+#app.theme-p3r .lyric-line.active .word[data-word-state="active"] {
+  display: inline-block !important;
+  position: relative !important;
+  z-index: 10 !important;
+  overflow: visible !important;
+  padding: 0 0.22em !important;
+  margin: 0 -0.22em !important;
+  box-sizing: content-box !important;
+  box-decoration-break: clone !important;
+  -webkit-box-decoration-break: clone !important;
+  background: linear-gradient(to right,
+      #ffffff 0%,
+      #ffffff var(--wipe-progress, 0%),
+      rgba(125, 211, 252, 0.75) var(--wipe-progress, 0%),
+      rgba(125, 211, 252, 0.75) 100%) !important;
+  -webkit-background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+  -webkit-text-stroke: 0px !important;
+  paint-order: normal !important;
+  opacity: 1 !important;
+  transform: translateY(-2px) scale(1.06) translateZ(0);
+  filter: none !important;
+  text-shadow: none !important;
+  will-change: transform;
+  transition: transform 0.15s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+}
+
+#app.theme-p3r .lyric-line.active .word[data-word-state="past"] {
+  display: inline-block !important;
+  position: relative !important;
+  z-index: 2 !important;
+  overflow: visible !important;
+  background: none !important;
+  -webkit-background-clip: unset !important;
+  -webkit-text-fill-color: #ffffff !important;
+  color: #ffffff !important;
+  opacity: 1 !important;
+  -webkit-text-stroke: 0px !important;
+  text-shadow:
+    0 0 10px rgba(0, 210, 255, 0.85),
+    0 0 20px rgba(0, 160, 255, 0.45) !important;
+  transform: translateY(0) scale(1) translateZ(0);
+}
+
+/* Secondary Lyrics & Romaji: Pure P3 Cyan with readable contrast */
+body:not(.fullscreen-mode) #app.theme-p3r .lyric-primary,
+body:not(.fullscreen-mode) #app.theme-p3r .lyric-secondary,
+body:not(.fullscreen-mode) #app.theme-p3r .romaji-text,
+body:not(.fullscreen-mode) #app.theme-p3r .translation-text,
+body:not(.fullscreen-mode) #app.theme-p3r .lyric-line.active .lyric-primary,
+body:not(.fullscreen-mode) #app.theme-p3r .lyric-line.active .lyric-secondary,
+body:not(.fullscreen-mode) #app.theme-p3r .lyric-line.active .romaji-text,
+body:not(.fullscreen-mode) #app.theme-p3r .lyric-line.active .translation-text {
+  text-align: center !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  justify-content: center !important;
+  align-items: center !important;
+}
+
+body.fullscreen-mode #app.theme-p3r .lyric-primary,
+#app.theme-p3r.fullscreen-mode .lyric-primary,
+body.fullscreen-mode #app.theme-p3r .lyric-line.active .lyric-primary,
+body.fullscreen-mode #app.theme-p3r .lyric-line.active .lyric-secondary,
+body.fullscreen-mode #app.theme-p3r .lyric-line.active .romaji-text {
+  text-align: left !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  justify-content: flex-start !important;
+  align-items: flex-start !important;
+}
+
+#app.theme-p3r .lyric-secondary,
+#app.theme-p3r .romaji-text,
+#app.theme-p3r .lyric-line.active .lyric-secondary,
+#app.theme-p3r .lyric-line.active .romaji-text,
+#app.theme-p3r .lyric-line.dark-bg.active .lyric-secondary,
+#app.theme-p3r .lyric-line.dark-bg.active .romaji-text {
+  color: #00e5ff !important;
+  font-family: 'P3R-Montserrat', 'Montserrat', sans-serif !important;
+  font-size: 72% !important;
+  font-weight: 700 !important;
+  font-style: italic !important;
+  letter-spacing: 1.2px !important;
+  opacity: 1 !important;
+  -webkit-text-stroke: 0.3px rgba(0, 8, 25, 0.9) !important;
+  paint-order: stroke fill;
+  text-shadow: 0 1px 3px rgba(0, 8, 25, 0.95), 0 0 8px rgba(0, 229, 255, 0.5) !important;
+}
+
+/* Translation in P3 Sky Blue */
+#app.theme-p3r .translation-text,
+#app.theme-p3r .lyric-line.active .translation-text,
+#app.theme-p3r .lyric-line.dark-bg.active .translation-text {
+  color: #67e8f9 !important;
+  font-family: 'P3R-Montserrat', 'Montserrat', -apple-system, sans-serif !important;
+  font-size: 70% !important;
+  font-weight: 600 !important;
+  font-style: italic !important;
+  letter-spacing: 0.8px !important;
+  opacity: 0.95 !important;
+  -webkit-text-stroke: 0.3px rgba(0, 8, 25, 0.9) !important;
+  paint-order: stroke fill;
+  text-shadow: 0 1px 3px rgba(0, 8, 25, 0.95), 0 0 8px rgba(0, 130, 240, 0.5) !important;
+}
+
+-webkit-text-stroke: 0px !important;
+text-shadow: 0 0 10px rgba(0, 130, 240, 0.75) !important;
+}
+
+/* Inactive lyric lines: 82% comfortable scale, clearly readable while active remains prominent 1.0 */
+#app.theme-p3r .lyric-line.past,
+#app.theme-p3r .lyric-line.past .lyric-primary,
+#app.theme-p3r .lyric-line.past .lyric-secondary,
+#app.theme-p3r .lyric-line.past .translation-text {
+  color: rgba(147, 219, 255, 0.75) !important;
+  -webkit-text-stroke: 0px !important;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9), 0 0 10px rgba(0, 150, 255, 0.35) !important;
+  transform: scale(0.82) translateZ(0) !important;
+  transform-origin: left center !important;
+  opacity: 0.65 !important;
+}
+
+#app.theme-p3r .lyric-line.future,
+#app.theme-p3r .lyric-line.future .lyric-primary,
+#app.theme-p3r .lyric-line.future .lyric-secondary,
+#app.theme-p3r .lyric-line.future .translation-text {
+  color: rgba(186, 235, 255, 0.85) !important;
+  -webkit-text-stroke: 0px !important;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9), 0 0 12px rgba(0, 170, 255, 0.45) !important;
+  transform: scale(0.82) translateZ(0) !important;
+  transform-origin: left center !important;
+  opacity: 0.80 !important;
+}
+
+#app.theme-p3r .lyric-line.future.pre-focus,
+#app.theme-p3r .lyric-line[data-rel="1"].pre-focus {
+  opacity: 0.92 !important;
+  transform: scale(0.86) translateZ(0) !important;
+  transform-origin: left center !important;
+  color: #d1f4ff !important;
+}

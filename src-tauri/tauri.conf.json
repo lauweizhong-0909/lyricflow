@@ -1,0 +1,87 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "YouTube Music Lyrics Overlay",
+  "version": "0.1.0",
+  "identifier": "com.youtubelyrics.overlay",
+  "build": {
+    "frontendDist": "../src"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "label": "main",
+        "title": "YouTube Music Lyrics Overlay",
+        "url": "index.html",
+        "width": 531,
+        "height": 408,
+        "x": 1,
+        "y": 646,
+        "minWidth": 300,
+        "minHeight": 120,
+        "center": false,
+        "visible": true,
+        "resizable": true,
+        "fullscreen": false,
+        "transparent": true,
+        "decorations": false,
+        "alwaysOnTop": true,
+        "shadow": false,
+        "skipTaskbar": false
+      },
+      {
+        "label": "ytmusic",
+        "title": "YouTube Music",
+        "url": "https://music.youtube.com",
+        "width": 1200,
+        "height": 800,
+        "center": true,
+        "visible": true,
+        "resizable": true,
+        "decorations": true,
+        "alwaysOnTop": false,
+        "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36"
+      },
+      {
+        "label": "settings",
+        "title": "Lyrics Overlay - 设置",
+        "url": "settings.html",
+        "width": 520,
+        "height": 700,
+        "minWidth": 440,
+        "minHeight": 500,
+        "center": true,
+        "visible": false,
+        "resizable": true,
+        "decorations": true,
+        "alwaysOnTop": true
+      },
+      {
+        "label": "share",
+        "title": "Lyrics Overlay - 共享副屏",
+        "url": "share.html",
+        "width": 480,
+        "height": 680,
+        "minWidth": 420,
+        "minHeight": 560,
+        "center": true,
+        "visible": false,
+        "resizable": true,
+        "decorations": true,
+        "alwaysOnTop": true
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/icon.ico"
+    ]
+  }
+}
