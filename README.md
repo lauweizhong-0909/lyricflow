@@ -129,7 +129,28 @@ npm run build
 
 ---
 
-## 📄 授权与鸣谢 (License & Credits)
-- 本项目采用 MIT 许可证。
-- 感谢 [Tauri](https://tauri.app/)、[LRCLIB](https://lrclib.net/)、[NeteaseCloudMusicApi](https://github.com/Binaryify/NeteaseCloudMusicApi) 提供的优秀开源工具与接口支持。
-- 《Persona 5》与《Persona 3 Reload》的艺术风格、音频及视觉素材版权归 **ATLUS / SEGA** 所有，仅供个人学习、技术研究与非商业交流使用。
+## 💖 鸣谢与参考项目 (Credits & Acknowledgements)
+
+本项目在开发过程中，深受开源社区众多杰出项目与创意的启发，在此对以下项目及作者致以衷心的感谢：
+
+### 🎨 主题视觉与交互灵感
+* **[Electr0ME / P3RE-Web-Effect](https://github.com/Electr0ME/P3RE-Web-Effect)**：Persona 3 Reload 深海视觉、FV 视频流与水波纹概念。
+* **[deltea / p3r-pause-menu](https://github.com/deltea/p3r-pause-menu)** & **[Ultipuk / persona_3_reload_pause_menu](https://github.com/Ultipuk/persona_3_reload_pause_menu)**：P3RE 暂停菜单交互复刻、结城理（Makoto Yuki）3D 模型、焦散滤镜（Caustics）及音效参考。
+* **[LoserDenji / persona5-music-player](https://github.com/LoserDenji/persona5-music-player)**：Persona 5 Royal 标志性黑白红剪纸风、不规则几何切割排版与星形动效。
+* **[iyinchao / liquid-glass-studio](https://github.com/iyinchao/liquid-glass-studio)**：基于 WebGL/WebGPU 的 Apple Liquid Glass 流体毛玻璃质感、折射与光泽算法。
+
+### 🎵 歌词与音乐服务
+* **[boidushya / better-lyrics](https://github.com/boidushya/better-lyrics)** & **[jayfunc / BetterLyrics](https://github.com/jayfunc/BetterLyrics)**：YouTube Music 实时逐字同步歌词、罗马音化与歌词清洗机制的先驱。
+* **[Binaryify / NeteaseCloudMusicApi](https://github.com/Binaryify/NeteaseCloudMusicApi)**：网易云音乐 Weapi 协议与逆向打轴歌词接口。
+* **[LRCLIB](https://lrclib.net/)**：开放易用的跨国曲库逐行时间轴歌词 API。
+
+### ⚙️ 底层技术框架
+* **[Tauri](https://tauri.app/)**：提供极速轻量、安全高效的跨平台桌面应用开发框架。
+* **[Three.js](https://threejs.org/)**：为无线副屏提供高性能的 WebGL 3D 渲染支持。
+
+---
+
+## 📄 授权与知识产权声明 (License & Disclaimer)
+
+* 本项目源码遵循 **[MIT 许可证](LICENSE)** 开源。
+* 本项目中包含的《Persona 5》（女神异闻录5）与《Persona 3 Reload》（女神异闻录3 重装版）相关的商标、音频、视觉素材、角色设计与艺术概念版权均归 **[ATLUS](https://www.atlus.co.jp/) / [SEGA](https://www.sega.com/)** 所有。本项目仅供个人开发学习、技术研究与非商业交流使用，严禁用于任何商业营利目的。
