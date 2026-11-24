@@ -613,17 +613,15 @@ pub fn start_cdp_poller(
                 state.runtime_mode.read().map(|m| m.clone()).unwrap_or_else(|_| "dynamic".to_string())
             };
 
-            let ports: Vec<u16> = match current_mode.as_str() {
-                "chrome" => vec![9222],
-                "standalone" => vec![9223],
-                "dynamic" | _ => {
-                    if crate::is_chrome_process_running() {
-                        vec![9222]
-                    } else {
-                        vec![9223]
-                    }
-                }
-            };
+            // In Chrome mode, or Dynamic mode when Chrome is running, SMTC handles Chrome.
+            // CDP poller must NOT poll port 9222 or emit disconnected events!
+            if current_mode == "chrome" || (current_mode == "dynamic" && crate::is_chrome_process_running()) {
+                tokio::time::sleep(Duration::from_millis(1000)).await;
+                continue;
+            }
+
+            // Standalone internal window uses port 9223
+            let ports: Vec<u16> = vec![9223];
 
             let mut matched_target = None;
             let mut port_open = false;

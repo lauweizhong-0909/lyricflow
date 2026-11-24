@@ -1947,16 +1947,19 @@ window.electronAPI.onLyricsUpdate((_, payload) => {
 window.electronAPI.onChromeStatus((_, data) => {
   updateStatus('Status: ' + data.message);
   if (data.status === 'disconnected') {
-    currentLines = [];
-    currentActiveIndex = -1;
-    lyricsScroller.style.transform = 'translateY(0px)';
-    lyricsScroller.innerHTML = `
-      <div class="idle-placeholder">
-        <div class="idle-title">等待播放歌曲...</div>
-        <div class="idle-sub">YouTube Music 未连接或已暂停播放</div>
-      </div>
-    `;
-    showTopControls();
+    // Only clear if not currently playing and no song is active
+    if (!isCurrentlyPlaying && (!latestTrackPayload || !latestTrackPayload.title)) {
+      currentLines = [];
+      currentActiveIndex = -1;
+      lyricsScroller.style.transform = 'translateY(0px)';
+      lyricsScroller.innerHTML = `
+        <div class="idle-placeholder">
+          <div class="idle-title">等待播放歌曲...</div>
+          <div class="idle-sub">YouTube Music 未连接或已暂停播放</div>
+        </div>
+      `;
+      showTopControls();
+    }
   }
 });
 
