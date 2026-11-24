@@ -660,6 +660,7 @@
   <div class="footer">
     <span class="footer-tip" data-i18n="footer_tip">修改后点击「保存设置」即刻应用</span>
     <div class="footer-actions">
+      <button id="launcher-btn" class="btn btn-secondary" style="border-color: rgba(212, 175, 55, 0.4); color: #e5c158;">🚀 启动中枢</button>
       <button id="cancel-btn" class="btn btn-secondary" data-i18n="cancel_btn">取消</button>
       <button id="save-btn" class="btn btn-primary">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
@@ -1157,6 +1158,15 @@
         }
       }
     });
+
+    const launcherBtn = document.getElementById('launcher-btn');
+    if (launcherBtn) {
+      launcherBtn.addEventListener('click', () => {
+        if (window.__TAURI__ && window.__TAURI__.core && window.__TAURI__.core.invoke) {
+          window.__TAURI__.core.invoke('open_launcher_window');
+        }
+      });
+    }
 
     window.addEventListener('DOMContentLoaded', () => {
       loadSettings();

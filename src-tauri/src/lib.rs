@@ -105,6 +105,7 @@ fn get_lan_ip() -> String {
 #[tauri::command]
 fn show_player_window(app_handle: tauri::AppHandle) {
     if let Some(yt_win) = app_handle.get_webview_window("ytmusic") {
+        let _ = yt_win.unminimize();
         let _ = yt_win.show();
         let _ = yt_win.set_focus();
         let _ = app_handle.emit("player-window-changed", true);
@@ -385,6 +386,246 @@ fn close_settings_window(app_handle: AppHandle) {
     }
 }
 
+#[derive(serde::Deserialize, serde::Serialize, Clone, Debug)]
+pub struct LauncherConfig {
+    pub show_on_startup: bool,
+    pub runtime_mode: String, // "dynamic", "chrome", "standalone"
+    pub platform: String,     // "ytmusic"
+}
+
+impl Default for LauncherConfig {
+    fn default() -> Self {
+        Self {
+            show_on_startup: true,
+            runtime_mode: "dynamic".to_string(),
+            platform: "ytmusic".to_string(),
+        }
+    }
+}
+
+fn get_launcher_config_path() -> Option<std::path::PathBuf> {
+    std::env::var_os("APPDATA").map(|appdata| {
+        std::path::PathBuf::from(appdata)
+            .join("youtube-music-lyrics-overlay")
+            .join("launcher-config.json")
+    })
+}
+
+fn load_launcher_config() -> LauncherConfig {
+    if let Some(path) = get_launcher_config_path() {
+        if let Ok(content) = std::fs::read_to_string(&path) {
+            if let Ok(cfg) = serde_json::from_str::<LauncherConfig>(&content) {
+                return cfg;
+            }
+        }
+    }
+    LauncherConfig::default()
+}
+
+fn save_launcher_config(cfg: &LauncherConfig) {
+    if let Some(path) = get_launcher_config_path() {
+        if let Some(parent) = path.parent() {
+            let _ = std::fs::create_dir_all(parent);
+        }
+        if let Ok(json) = serde_json::to_string_pretty(cfg) {
+            let _ = std::fs::write(&path, json);
+        }
+    }
+}
+
+pub async fn is_chrome_9222_alive() -> bool {
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_millis(350))
+        .build()
+        .unwrap_or_default();
+    if let Ok(resp) = client.get("http://127.0.0.1:9222/json/version").send().await {
+        if let Ok(text) = resp.text().await {
+            // Must be genuine Chrome, not Edge or WebView2
+            return text.contains("Chrome/") && !text.contains("Edg/");
+        }
+    }
+    false
+}
+
+pub fn launch_chrome_debug_with_restore() {
+    tokio::task::spawn_blocking(|| {
+        #[cfg(target_os = "windows")]
+        {
+            // Plan C: Gracefully close existing Chrome before launching debug instance
+            let _ = std::process::Command::new("powershell")
+                .args(["-NoProfile", "-Command", "Get-Process -Name chrome -ErrorAction SilentlyContinue | ForEach-Object { $_.CloseMainWindow() | Out-Null }; Start-Sleep -Milliseconds 600; Stop-Process -Name chrome -Force -ErrorAction SilentlyContinue"])
+                .output();
+
+            // Plan A: Sanitize crash flags in Preferences
+            if let Ok(temp_dir) = std::env::var("TEMP") {
+                let prefs_path = std::path::PathBuf::from(&temp_dir)
+                    .join("chrome-debug-profile")
+                    .join("Default")
+                    .join("Preferences");
+                if prefs_path.exists() {
+                    if let Ok(content) = std::fs::read_to_string(&prefs_path) {
+                        if let (Ok(re_exit), Ok(re_clean)) = (
+                            regex::Regex::new(r#""exit_type"\s*:\s*"[^"]+""#),
+                            regex::Regex::new(r#""exited_cleanly"\s*:\s*false"#),
+                        ) {
+                            let cleaned = re_exit.replace_all(&content, r#""exit_type":"Normal""#);
+                            let cleaned = re_clean.replace_all(&cleaned, r#""exited_cleanly":true"#);
+                            let _ = std::fs::write(&prefs_path, cleaned.as_bytes());
+                        }
+                    }
+                }
+            }
+
+            // Find Chrome binary
+            let candidates = [
+                r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+                r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
+            ];
+            let mut chrome_bin = None;
+            for c in candidates {
+                if std::path::Path::new(c).exists() {
+                    chrome_bin = Some(c.to_string());
+                    break;
+                }
+            }
+            if chrome_bin.is_none() {
+                if let Ok(local_app_data) = std::env::var("LOCALAPPDATA") {
+                    let p = std::path::PathBuf::from(local_app_data)
+                        .join(r"Google\Chrome\Application\chrome.exe");
+                    if p.exists() {
+                        chrome_bin = Some(p.to_string_lossy().to_string());
+                    }
+                }
+            }
+
+            if let Some(bin) = chrome_bin {
+                let debug_profile = format!(r"{}\chrome-debug-profile", std::env::var("TEMP").unwrap_or_default());
+                let _ = std::process::Command::new(bin)
+                    .args([
+                        "--remote-debugging-port=9222",
+                        &format!("--user-data-dir={}", debug_profile),
+                        "--restore-last-session",
+                        "--hide-crash-restore-bubble",
+                        "--no-first-run",
+                        "--no-default-browser-check",
+                        "https://music.youtube.com",
+                    ])
+                    .spawn();
+            }
+        }
+    });
+}
+
+pub fn apply_runtime_mode(app: AppHandle, mode: String) {
+    let mode_str = mode.clone();
+    let app_clone = app.clone();
+    tauri::async_runtime::spawn(async move {
+        match mode_str.as_str() {
+            "chrome" => {
+                println!("[Mode] Applying CHROME mode...");
+                hide_player_window(app_clone.clone());
+                if !is_chrome_9222_alive().await {
+                    println!("[Mode] Chrome port 9222 not active, launching debug Chrome with session restore...");
+                    launch_chrome_debug_with_restore();
+                }
+            }
+            "standalone" => {
+                println!("[Mode] Applying STANDALONE mode: showing internal YouTube Music window...");
+                show_player_window(app_clone.clone());
+            }
+            "dynamic" | _ => {
+                println!("[Mode] Applying DYNAMIC mode...");
+                if is_chrome_9222_alive().await {
+                    println!("[Mode] Dynamic: Active Chrome 9222 detected! Using Chrome and hiding standalone window.");
+                    hide_player_window(app_clone.clone());
+                } else {
+                    println!("[Mode] Dynamic: No active Chrome 9222 found. Showing standalone YouTube Music window.");
+                    show_player_window(app_clone.clone());
+                }
+            }
+        }
+
+        if let Some(main_win) = app_clone.get_webview_window("main") {
+            let _ = main_win.unminimize();
+            let _ = main_win.show();
+            let _ = main_win.set_focus();
+        }
+    });
+}
+
+#[tauri::command]
+fn open_launcher_window(app_handle: AppHandle) {
+    if let Some(win) = app_handle.get_webview_window("launcher") {
+        let _ = win.unminimize();
+        let _ = win.show();
+        let _ = win.set_focus();
+    } else {
+        let _ = tauri::WebviewWindowBuilder::new(
+            &app_handle,
+            "launcher",
+            tauri::WebviewUrl::App("launcher.html".into()),
+        )
+        .title("YouTube Music Lyrics Overlay - 启动中枢")
+        .inner_size(680.0, 560.0)
+        .min_inner_size(620.0, 500.0)
+        .center()
+        .resizable(false)
+        .decorations(false)
+        .transparent(true)
+        .shadow(true)
+        .build();
+    }
+}
+
+#[tauri::command]
+fn close_launcher_window(app_handle: AppHandle) {
+    if let Some(win) = app_handle.get_webview_window("launcher") {
+        let _ = win.close();
+    }
+}
+
+#[tauri::command]
+fn minimize_launcher_window(app_handle: AppHandle) {
+    if let Some(win) = app_handle.get_webview_window("launcher") {
+        let _ = win.minimize();
+    }
+}
+
+#[tauri::command]
+fn set_launcher_show_on_startup(show: bool) {
+    let mut cfg = load_launcher_config();
+    cfg.show_on_startup = show;
+    save_launcher_config(&cfg);
+}
+
+#[tauri::command]
+fn launch_app_with_mode(app_handle: AppHandle, mode: String, show_launcher_next_time: bool) {
+    let mut cfg = load_launcher_config();
+    cfg.runtime_mode = mode.clone();
+    cfg.show_on_startup = show_launcher_next_time;
+    save_launcher_config(&cfg);
+
+    apply_runtime_mode(app_handle.clone(), mode);
+
+    // Completely destroy launcher window to release WebView2 resources
+    if let Some(win) = app_handle.get_webview_window("launcher") {
+        let _ = win.close();
+    }
+}
+
+#[tauri::command]
+fn sync_translation_settings(app_handle: AppHandle, enabled: bool, lang: String) {
+    let _ = app_handle.emit("sync-translation-settings", serde_json::json!({
+        "enabled": enabled,
+        "lang": lang
+    }));
+}
+
+#[tauri::command]
+fn set_display_mode(app_handle: AppHandle, mode: String) {
+    let _ = app_handle.emit("sync-display-mode", mode);
+}
+
 #[tauri::command]
 fn open_share_window(app_handle: AppHandle) {
     if let Some(win) = app_handle.get_webview_window("share") {
@@ -663,7 +904,14 @@ pub fn run() {
             get_lan_ip,
             get_cache_stats,
             clear_lyrics_cache,
-            clear_all_cache
+            clear_all_cache,
+            open_launcher_window,
+            close_launcher_window,
+            minimize_launcher_window,
+            set_launcher_show_on_startup,
+            launch_app_with_mode,
+            sync_translation_settings,
+            set_display_mode
         ])
         .setup(|app| {
             let gs = app.global_shortcut();
@@ -690,9 +938,11 @@ pub fn run() {
             }
 
             if let Some(yt_win) = app.get_webview_window("ytmusic") {
+                let yt_clone = yt_win.clone();
                 yt_win.on_window_event(move |event| {
-                    if let tauri::WindowEvent::CloseRequested { .. } = event {
-                        std::process::exit(0);
+                    if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                        api.prevent_close();
+                        let _ = yt_clone.hide();
                     }
                 });
             }
@@ -755,8 +1005,6 @@ pub fn run() {
                         }
                     }
                 }
-                let _ = win.show();
-                let _ = win.set_focus();
 
                 let win_clone = win.clone();
                 win.on_window_event(move |event| match event {
@@ -783,16 +1031,20 @@ pub fn run() {
             }
 
             // Tray setup
+            let launcher_item = MenuItem::with_id(app, "launcher", "🚀 启动中枢 (Launcher)", true, None::<&str>)?;
             let player_item = MenuItem::with_id(app, "player", "Show / Hide YouTube Music (Ctrl+Alt+M)", true, None::<&str>)?;
             let unlock_item = MenuItem::with_id(app, "unlock", "Unlock Overlay (Ctrl+Alt+U)", true, None::<&str>)?;
             let lock_item = MenuItem::with_id(app, "lock", "Lock Overlay", true, None::<&str>)?;
             let exit_item = MenuItem::with_id(app, "exit", "Exit", true, None::<&str>)?;
-            let menu = Menu::with_items(app, &[&player_item, &unlock_item, &lock_item, &exit_item])?;
+            let menu = Menu::with_items(app, &[&launcher_item, &player_item, &unlock_item, &lock_item, &exit_item])?;
 
             let _tray = TrayIconBuilder::new()
                 .tooltip("YouTube Music Lyrics Overlay")
                 .menu(&menu)
                 .on_menu_event(|app, event| match event.id.as_ref() {
+                    "launcher" => {
+                        open_launcher_window(app.clone());
+                    }
                     "player" => {
                         toggle_player_window(app.clone());
                     }
@@ -902,6 +1154,14 @@ pub fn run() {
                     }
                 }
             });
+
+            // Check launcher startup configuration and launch accordingly
+            let launcher_cfg = load_launcher_config();
+            if launcher_cfg.show_on_startup {
+                open_launcher_window(app.handle().clone());
+            } else {
+                apply_runtime_mode(app.handle().clone(), launcher_cfg.runtime_mode);
+            }
 
             Ok(())
         })

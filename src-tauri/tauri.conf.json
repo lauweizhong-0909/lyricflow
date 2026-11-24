@@ -20,7 +20,7 @@
         "minWidth": 300,
         "minHeight": 120,
         "center": false,
-        "visible": true,
+        "visible": false,
         "resizable": true,
         "fullscreen": false,
         "transparent": true,
@@ -36,7 +36,7 @@
         "width": 1200,
         "height": 800,
         "center": true,
-        "visible": true,
+        "visible": false,
         "resizable": true,
         "decorations": true,
         "alwaysOnTop": false,
@@ -69,6 +69,22 @@
         "resizable": true,
         "decorations": true,
         "alwaysOnTop": true
+      },
+      {
+        "label": "launcher",
+        "title": "YouTube Music Lyrics Overlay - 启动中枢",
+        "url": "launcher.html",
+        "width": 680,
+        "height": 560,
+        "minWidth": 620,
+        "minHeight": 500,
+        "center": true,
+        "visible": false,
+        "resizable": false,
+        "decorations": false,
+        "transparent": true,
+        "alwaysOnTop": false,
+        "shadow": true
       }
     ],
     "security": {

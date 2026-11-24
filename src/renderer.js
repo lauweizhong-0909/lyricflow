@@ -2453,4 +2453,29 @@ function stopP3R() {
   }
 }
 
+// Listen to Launcher live updates
+if (window.__TAURI__ && window.__TAURI__.event) {
+  window.__TAURI__.event.listen('sync-display-mode', (ev) => {
+    if (ev && ev.payload && typeof setDisplayMode === 'function') {
+      setDisplayMode(ev.payload, true);
+    }
+  });
+
+  window.__TAURI__.event.listen('sync-translation-settings', (ev) => {
+    if (ev && ev.payload) {
+      if (typeof ev.payload.enabled === 'boolean') {
+        localStorage.setItem('lyrics-translation-enabled', ev.payload.enabled ? 'true' : 'false');
+      }
+      if (ev.payload.lang) {
+        localStorage.setItem('lyrics-translation-lang', ev.payload.lang);
+        localStorage.setItem('lyrics-trans-lang', ev.payload.lang);
+      }
+      if (typeof syncAllSettings === 'function') {
+        syncAllSettings();
+      }
+    }
+  });
+}
+
+
 

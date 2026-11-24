@@ -162,6 +162,9 @@
     openSettingsWindow: () => {
       invoke('open_settings_window');
     },
+    openLauncherWindow: () => {
+      invoke('open_launcher_window');
+    },
     openShareWindow: () => {
       invoke('open_share_window');
     },

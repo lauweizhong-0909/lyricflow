@@ -607,11 +607,15 @@ pub fn start_cdp_poller(
     tauri::async_runtime::spawn(async move {
         let client = reqwest::Client::new();
         loop {
-            let list_url = "http://127.0.0.1:9222/json";
-            let targets_res = client.get(list_url).timeout(Duration::from_millis(1500)).send().await;
+            // Check port 9222 (External Chrome) first, then port 9223 (Internal Standalone Window)
+            let ports = [9222, 9223];
+            let mut matched_target = None;
+            let mut port_open = false;
 
-            match targets_res {
-                Ok(resp) => {
+            for port in ports {
+                let list_url = format!("http://127.0.0.1:{}/json", port);
+                if let Ok(resp) = client.get(&list_url).timeout(Duration::from_millis(800)).send().await {
+                    port_open = true;
                     if let Ok(targets) = resp.json::<Vec<ChromeTarget>>().await {
                         let ytm_target = targets.into_iter().find(|t| {
                             let is_page = t.target_type.as_deref().map(|ty| ty == "page").unwrap_or(true);
@@ -623,39 +627,46 @@ pub fn start_cdp_poller(
                         });
 
                         if let Some(target) = ytm_target {
-                            if let Some(ws_url) = target.web_socket_debugger_url {
-                                let _ = app_handle.emit(
-                                    "chrome-status",
-                                    serde_json::json!({
-                                        "status": "connected",
-                                        "message": "Connected to YouTube Music via CDP"
-                                    }),
-                                );
-
-                                if let Err(e) = run_cdp_session(app_handle.clone(), &ws_url, &mut lyric_cmd_rx).await {
-                                    eprintln!("[CDP] Session error: {}", e);
-                                }
-                            }
-                        } else {
-                            let _ = app_handle.emit(
-                                "chrome-status",
-                                serde_json::json!({
-                                    "status": "waiting",
-                                    "message": "Chrome connected, waiting for music.youtube.com tab..."
-                                }),
-                            );
+                            matched_target = Some((port, target));
+                            break;
                         }
                     }
                 }
-                Err(_) => {
+            }
+
+            if let Some((port, target)) = matched_target {
+                if let Some(ws_url) = target.web_socket_debugger_url {
+                    let source_desc = if port == 9222 { "External Chrome" } else { "Standalone Window" };
                     let _ = app_handle.emit(
                         "chrome-status",
                         serde_json::json!({
-                            "status": "disconnected",
-                            "message": "Waiting for Chrome (port 9222)..."
+                            "status": "connected",
+                            "message": format!("Connected to YouTube Music ({}) via CDP", source_desc)
                         }),
                     );
+
+                    if let Err(e) = run_cdp_session(app_handle.clone(), &ws_url, &mut lyric_cmd_rx).await {
+                        eprintln!("[CDP] Session error: {}", e);
+                    }
                 }
+            } else if port_open {
+                let _ = app_handle.emit(
+                    "chrome-status",
+                    serde_json::json!({
+                        "status": "waiting",
+                        "message": "Player connected, waiting for music.youtube.com tab..."
+                    }),
+                );
+                tokio::time::sleep(Duration::from_millis(1500)).await;
+            } else {
+                let _ = app_handle.emit(
+                    "chrome-status",
+                    serde_json::json!({
+                        "status": "disconnected",
+                        "message": "Waiting for YouTube Music player..."
+                    }),
+                );
+                tokio::time::sleep(Duration::from_millis(1500)).await;
             }
 
             tokio::time::sleep(Duration::from_secs(2)).await;

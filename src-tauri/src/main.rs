@@ -30,7 +30,7 @@ async fn main() {
     }
 
     let browser_flags = [
-        "--remote-debugging-port=9222",
+        "--remote-debugging-port=9223",
         "--enable-gpu-rasterization",
         "--enable-zero-copy",
         "--ignore-gpu-blocklist",
