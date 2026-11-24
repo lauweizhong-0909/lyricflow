@@ -26,6 +26,7 @@ cbc = { version = "0.1", features = ["alloc"] }
 rsa = { version = "0.9", features = ["pem"] }
 windows = { version = "0.58", features = [
     "Foundation",
+    "Foundation_Collections",
     "Media_Control",
     "Win32_Foundation",
     "Win32_Graphics_Gdi",

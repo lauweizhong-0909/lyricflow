@@ -282,12 +282,14 @@ body.unlocked .top-controls:hover {
 }
 
 .lyric-primary {
-  width: 100%;
-  word-break: normal;
+  width: 100% !important;
+  max-width: 100% !important;
+  word-break: keep-all;
   overflow-wrap: break-word;
-  white-space: pre-wrap;
+  white-space: normal;
   text-align: center;
   box-sizing: border-box;
+  display: block;
 }
 
 .lyric-secondary {
@@ -318,10 +320,13 @@ body.unlocked .top-controls:hover {
   transition: transform 0.45s cubic-bezier(0.2, 0.9, 0.25, 1), opacity 0.35s ease, filter 0.35s ease;
   will-change: transform, opacity, filter;
   min-height: 38px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
   padding: 8px 14px;
+  width: 100% !important;
+  box-sizing: border-box !important;
 }
 
 /* Lyrics Active and Inactive State */

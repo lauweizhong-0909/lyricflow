@@ -1848,7 +1848,14 @@ window.electronAPI.onLyricsUpdate((_, payload) => {
   // Check if the song or lyrics list has actually changed
   const trackTitle = (payload.title || '').trim();
   const trackArtist = (payload.artist || '').trim();
-  const trackChanged = Boolean(trackTitle && currentTrackTitle && trackTitle !== currentTrackTitle);
+  function normalizeTitleSimple(t) {
+    if (!t) return '';
+    return t.toLowerCase().replace(/[\(\[\{（【「『［《][^()\[\]{}（）【】「」』］》]*[\)\]\}）】」』］》]/g, ' ').replace(/[^a-z0-9\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7af]/g, '');
+  }
+  const normPayload = normalizeTitleSimple(trackTitle);
+  const normCurrent = normalizeTitleSimple(currentTrackTitle);
+  const isTitleMatch = normPayload && normCurrent && (normPayload === normCurrent || normPayload.includes(normCurrent) || normCurrent.includes(normPayload));
+  const trackChanged = Boolean(trackTitle && currentTrackTitle && !isTitleMatch);
   const lyricsChanged = !areLyricsEqual(newLines, currentLines);
 
   if (trackChanged || lyricsChanged) {

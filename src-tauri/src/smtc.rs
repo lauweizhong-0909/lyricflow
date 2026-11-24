@@ -35,6 +35,7 @@ pub fn start_smtc_poller(
         let current_video_id = Arc::new(Mutex::new(String::new()));
         let mut _current_song_start = std::time::Instant::now();
         let mut smoothed_playback_sec: f64 = 0.0;
+        let mut last_raw_live_sec: f64 = -999.0;
         let mut last_tick_time = std::time::Instant::now();
         let mut current_duration_sec: f64 = 0.0;
         let mut is_playing = false;
@@ -86,10 +87,12 @@ pub fn start_smtc_poller(
 
                     let session = find_chrome_session(&manager);
                     if let Some(session) = session {
-                        // Read playback status
+                        // Read playback status (playing if not explicitly paused/stopped/closed)
                         if let Ok(info) = session.GetPlaybackInfo() {
                             if let Ok(status) = info.PlaybackStatus() {
-                                is_playing = status == GlobalSystemMediaTransportControlsSessionPlaybackStatus::Playing;
+                                is_playing = status != GlobalSystemMediaTransportControlsSessionPlaybackStatus::Paused
+                                    && status != GlobalSystemMediaTransportControlsSessionPlaybackStatus::Stopped
+                                    && status != GlobalSystemMediaTransportControlsSessionPlaybackStatus::Closed;
                             }
                         }
 
@@ -98,32 +101,36 @@ pub fn start_smtc_poller(
                         let dt = now.duration_since(last_tick_time).as_secs_f64();
                         last_tick_time = now;
 
-                        let mut expected_sec = if is_playing {
-                            smoothed_playback_sec + dt
-                        } else {
-                            smoothed_playback_sec
-                        };
+                        // Continuously progress forward at 1.0x speed
+                        if is_playing {
+                            smoothed_playback_sec += dt;
+                        }
 
                         if let Ok(timeline) = session.GetTimelineProperties() {
                             if let Ok(pos) = timeline.Position() {
                                 let live_sec = pos.Duration as f64 / 10_000_000.0;
-                                let diff = live_sec - expected_sec;
-                                if diff.abs() > 2.0 {
-                                    // User performed a real seek/skip in YouTube Music: snap immediately
-                                    expected_sec = live_sec;
-                                } else if is_playing {
-                                    // Normal playback: soft drift correction towards SMTC sample, strictly monotonic forward!
-                                    expected_sec = (expected_sec + diff * 0.08).max(smoothed_playback_sec);
-                                } else {
-                                    // Paused: snap to reported position
-                                    expected_sec = live_sec;
+                                // Only react if Chrome actually emitted a FRESH non-stale position update
+                                if (live_sec - last_raw_live_sec).abs() > 0.05 {
+                                    last_raw_live_sec = live_sec;
+                                    let diff = live_sec - smoothed_playback_sec;
+                                    if diff.abs() > 2.5 {
+                                        // Manual seek or track skip: snap immediately
+                                        // BUT never snap back to 0.0 if already progressing well past 3.0s!
+                                        // A sudden 0.0s is Chrome's default empty SMTC position artifact.
+                                        if live_sec > 0.5 || smoothed_playback_sec < 3.0 {
+                                            println!("[SMTC Timeline] ⏩ Seek detected: {:.2}s -> {:.2}s", smoothed_playback_sec, live_sec);
+                                            smoothed_playback_sec = live_sec;
+                                        }
+                                    } else if diff.abs() > 0.3 {
+                                        // Small drift correction: nudge by 15% of diff
+                                        smoothed_playback_sec += diff * 0.15;
+                                    }
                                 }
                             }
                             if let Ok(end) = timeline.EndTime() {
                                 current_duration_sec = end.Duration as f64 / 10_000_000.0;
                             }
                         }
-                        smoothed_playback_sec = expected_sec;
 
                         // Read media properties (Title, Artist)
                         if let Ok(prop_op) = session.TryGetMediaPropertiesAsync() {
@@ -132,11 +139,22 @@ pub fn start_smtc_poller(
                                 let artist = props.Artist().map(|h| h.to_string_lossy()).unwrap_or_default().trim().to_string();
 
                                 if !title.is_empty() {
-                                    let is_same_song = !current_title.is_empty()
-                                        && crate::lang::is_title_match(&title, &current_title)
-                                        && (artist.is_empty() || current_artist.is_empty() || artist.to_lowercase() == current_artist.to_lowercase());
+                                    let is_title_same = !current_title.is_empty() && crate::lang::is_title_match(&title, &current_title);
+                                    let is_artist_same = artist.is_empty()
+                                        || current_artist.is_empty()
+                                        || {
+                                            let a_norm = crate::lang::normalize_for_match(&artist);
+                                            let ca_norm = crate::lang::normalize_for_match(&current_artist);
+                                            a_norm == ca_norm || a_norm.contains(&ca_norm) || ca_norm.contains(&a_norm)
+                                        };
+                                    let is_same_song = is_title_same && is_artist_same;
 
-                                    if !is_same_song {
+                                    if is_same_song {
+                                        // If current_artist was empty or shorter, upgrade to fuller artist string
+                                        if (current_artist.is_empty() && !artist.is_empty()) || (artist.len() > current_artist.len() && artist.contains(&current_artist)) {
+                                            current_artist = artist.clone();
+                                        }
+                                    } else {
                                         println!("[SMTC] 🎵 New song detected from Chrome: '{}' - '{}'", title, artist);
 
                                         // 1. Auto-save previous track to shared cache if it had lyrics
@@ -178,6 +196,7 @@ pub fn start_smtc_poller(
                                         current_artist = artist.clone();
                                         _current_song_start = std::time::Instant::now();
                                         smoothed_playback_sec = 0.0;
+                                        last_raw_live_sec = -999.0;
                                         last_tick_time = std::time::Instant::now();
 
                                         *lrc_lines.lock().await = Vec::new();
@@ -386,6 +405,13 @@ fn find_chrome_session(
     if let Ok(cur) = manager.GetCurrentSession() {
         if is_chrome_or_browser_session(&cur) {
             return Some(cur);
+        }
+    }
+    if let Ok(sessions) = manager.GetSessions() {
+        for s in sessions {
+            if is_chrome_or_browser_session(&s) {
+                return Some(s);
+            }
         }
     }
     None
