@@ -616,7 +616,13 @@ pub fn start_cdp_poller(
             let ports: Vec<u16> = match current_mode.as_str() {
                 "chrome" => vec![9222],
                 "standalone" => vec![9223],
-                _ => vec![9222, 9223],
+                "dynamic" | _ => {
+                    if crate::is_chrome_process_running() {
+                        vec![9222]
+                    } else {
+                        vec![9223]
+                    }
+                }
             };
 
             let mut matched_target = None;
@@ -2268,10 +2274,14 @@ async fn run_cdp_session(
                     let state = app_handle.state::<crate::AppState>();
                     let current_m = state.runtime_mode.read().map(|m| m.clone()).unwrap_or_default();
                     if current_port == 9223 {
-                        if current_m == "chrome" || (current_m == "dynamic" && crate::is_chrome_9222_alive().await) {
-                            println!("[CDP] Mode is '{}' and Chrome 9222 is active -> switching from standalone 9223 to Chrome!", current_m);
+                        let chrome_active = crate::is_chrome_9222_alive().await || crate::is_chrome_process_running();
+                        if current_m == "chrome" || (current_m == "dynamic" && chrome_active) {
+                            println!("[CDP] Mode is '{}' and Chrome is active -> switching from standalone 9223 to Chrome!", current_m);
                             if current_m == "dynamic" {
                                 crate::hide_player_window_internal(&app_handle);
+                                if !crate::is_chrome_9222_alive().await {
+                                    crate::launch_chrome_debug_with_restore();
+                                }
                             }
                             break;
                         }
@@ -2658,12 +2668,8 @@ async fn run_cdp_session(
     }
 
     if current_port == 9222 {
-        let state = app_handle.state::<crate::AppState>();
-        let current_m = state.runtime_mode.read().map(|m| m.clone()).unwrap_or_default();
-        if current_m == "dynamic" {
-            println!("[CDP] Chrome disconnected in dynamic mode. Re-showing internal YouTube Music window...");
-            crate::show_player_window_internal(&app_handle);
-        }
+        println!("[CDP] Chrome disconnected / closed -> exiting application as requested.");
+        std::process::exit(0);
     }
 
     Ok(())

@@ -501,10 +501,12 @@ pub fn launch_chrome_debug_with_restore() {
                 .args(["-NoProfile", "-Command", "Get-Process -Name chrome -ErrorAction SilentlyContinue | ForEach-Object { $_.CloseMainWindow() | Out-Null }; Start-Sleep -Milliseconds 600; Stop-Process -Name chrome -Force -ErrorAction SilentlyContinue"])
                 .output();
 
-            // Plan A: Sanitize crash flags in Preferences
-            if let Ok(temp_dir) = std::env::var("TEMP") {
-                let prefs_path = std::path::PathBuf::from(&temp_dir)
-                    .join("chrome-debug-profile")
+            // Plan A: Sanitize crash flags in the user's real Chrome profile Preferences
+            if let Ok(local_app_data) = std::env::var("LOCALAPPDATA") {
+                let prefs_path = std::path::PathBuf::from(&local_app_data)
+                    .join("Google")
+                    .join("Chrome")
+                    .join("User Data")
                     .join("Default")
                     .join("Preferences");
                 if prefs_path.exists() {
@@ -544,15 +546,12 @@ pub fn launch_chrome_debug_with_restore() {
             }
 
             if let Some(bin) = chrome_bin {
-                let debug_profile = format!(r"{}\chrome-debug-profile", std::env::var("TEMP").unwrap_or_default());
+                // Launch user's real Chrome profile with debugging and auto-restored session
                 let _ = std::process::Command::new(bin)
                     .args([
                         "--remote-debugging-port=9222",
-                        &format!("--user-data-dir={}", debug_profile),
                         "--restore-last-session",
                         "--hide-crash-restore-bubble",
-                        "--no-first-run",
-                        "--no-default-browser-check",
                         "https://music.youtube.com",
                     ])
                     .spawn();
@@ -979,10 +978,8 @@ pub fn run() {
         .on_window_event(|window, event| {
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
                 if window.label() == "ytmusic" {
-                    api.prevent_close();
-                    let _ = window.hide();
-                    compress_memory();
-                    println!("[Window] Prevented close on ytmusic -> hidden instead of closing app.");
+                    println!("[Window] ytmusic closed by user -> exiting application as requested.");
+                    std::process::exit(0);
                 } else if window.label() == "settings" || window.label() == "share" {
                     api.prevent_close();
                     let _ = window.hide();
@@ -1014,11 +1011,10 @@ pub fn run() {
             }
 
             if let Some(yt_win) = app.get_webview_window("ytmusic") {
-                let yt_clone = yt_win.clone();
                 yt_win.on_window_event(move |event| {
-                    if let tauri::WindowEvent::CloseRequested { api, .. } = event {
-                        api.prevent_close();
-                        let _ = yt_clone.hide();
+                    if let tauri::WindowEvent::CloseRequested { .. } = event {
+                        println!("[Window] ytmusic closed by user -> exiting application as requested.");
+                        std::process::exit(0);
                     }
                 });
             }
