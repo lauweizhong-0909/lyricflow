@@ -33,6 +33,7 @@ pub struct AppState {
     pub ai_priority: std::sync::RwLock<String>,
     pub interactive_rects: std::sync::RwLock<Vec<RectDto>>,
     pub is_cursor_interactive: AtomicBool,
+    pub runtime_mode: std::sync::RwLock<String>,
 }
 
 #[tauri::command]
@@ -102,8 +103,7 @@ fn get_lan_ip() -> String {
     "127.0.0.1".to_string()
 }
 
-#[tauri::command]
-fn show_player_window(app_handle: tauri::AppHandle) {
+pub fn show_player_window_internal(app_handle: &tauri::AppHandle) {
     if let Some(yt_win) = app_handle.get_webview_window("ytmusic") {
         let _ = yt_win.unminimize();
         let _ = yt_win.show();
@@ -113,14 +113,23 @@ fn show_player_window(app_handle: tauri::AppHandle) {
     }
 }
 
-#[tauri::command]
-fn hide_player_window(app_handle: tauri::AppHandle) {
+pub fn hide_player_window_internal(app_handle: &tauri::AppHandle) {
     if let Some(yt_win) = app_handle.get_webview_window("ytmusic") {
         let _ = yt_win.hide();
         compress_memory();
         let _ = app_handle.emit("player-window-changed", false);
         println!("[Player] YouTube Music window hidden — RAM compressed!");
     }
+}
+
+#[tauri::command]
+fn show_player_window(app_handle: tauri::AppHandle) {
+    show_player_window_internal(&app_handle);
+}
+
+#[tauri::command]
+fn hide_player_window(app_handle: tauri::AppHandle) {
+    hide_player_window_internal(&app_handle);
 }
 
 #[tauri::command]
@@ -447,6 +456,42 @@ pub async fn is_chrome_9222_alive() -> bool {
     false
 }
 
+#[cfg(target_os = "windows")]
+pub fn is_chrome_process_running() -> bool {
+    use windows::Win32::System::Diagnostics::ToolHelp::{
+        CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W, TH32CS_SNAPPROCESS,
+    };
+    unsafe {
+        let snapshot = match CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) {
+            Ok(s) => s,
+            Err(_) => return false,
+        };
+        let mut entry = PROCESSENTRY32W::default();
+        entry.dwSize = std::mem::size_of::<PROCESSENTRY32W>() as u32;
+
+        if Process32FirstW(snapshot, &mut entry).is_ok() {
+            loop {
+                let name = String::from_utf16_lossy(&entry.szExeFile);
+                let trimmed = name.trim_matches('\0').to_lowercase();
+                if trimmed == "chrome.exe" {
+                    let _ = windows::Win32::Foundation::CloseHandle(snapshot);
+                    return true;
+                }
+                if Process32NextW(snapshot, &mut entry).is_err() {
+                    break;
+                }
+            }
+        }
+        let _ = windows::Win32::Foundation::CloseHandle(snapshot);
+    }
+    false
+}
+
+#[cfg(not(target_os = "windows"))]
+pub fn is_chrome_process_running() -> bool {
+    false
+}
+
 pub fn launch_chrome_debug_with_restore() {
     tokio::task::spawn_blocking(|| {
         #[cfg(target_os = "windows")]
@@ -519,11 +564,20 @@ pub fn launch_chrome_debug_with_restore() {
 pub fn apply_runtime_mode(app: AppHandle, mode: String) {
     let mode_str = mode.clone();
     let app_clone = app.clone();
+
+    // Persist runtime_mode to AppState
+    {
+        let state = app.state::<AppState>();
+        if let Ok(mut rm) = state.runtime_mode.write() {
+            *rm = mode.clone();
+        };
+    }
+
     tauri::async_runtime::spawn(async move {
         match mode_str.as_str() {
             "chrome" => {
                 println!("[Mode] Applying CHROME mode...");
-                hide_player_window(app_clone.clone());
+                hide_player_window_internal(&app_clone);
                 if !is_chrome_9222_alive().await {
                     println!("[Mode] Chrome port 9222 not active, launching debug Chrome with session restore...");
                     launch_chrome_debug_with_restore();
@@ -531,16 +585,24 @@ pub fn apply_runtime_mode(app: AppHandle, mode: String) {
             }
             "standalone" => {
                 println!("[Mode] Applying STANDALONE mode: showing internal YouTube Music window...");
-                show_player_window(app_clone.clone());
+                show_player_window_internal(&app_clone);
             }
             "dynamic" | _ => {
                 println!("[Mode] Applying DYNAMIC mode...");
-                if is_chrome_9222_alive().await {
+                let proc_running = is_chrome_process_running();
+                let port_alive = is_chrome_9222_alive().await;
+                println!("[Mode] Dynamic check: proc_running={}, port_alive={}", proc_running, port_alive);
+
+                if port_alive {
                     println!("[Mode] Dynamic: Active Chrome 9222 detected! Using Chrome and hiding standalone window.");
-                    hide_player_window(app_clone.clone());
+                    hide_player_window_internal(&app_clone);
+                } else if proc_running {
+                    println!("[Mode] Dynamic: Chrome is open in background! Launching debug instance with session restore...");
+                    hide_player_window_internal(&app_clone);
+                    launch_chrome_debug_with_restore();
                 } else {
-                    println!("[Mode] Dynamic: No active Chrome 9222 found. Showing standalone YouTube Music window.");
-                    show_player_window(app_clone.clone());
+                    println!("[Mode] Dynamic: No Chrome detected. Showing standalone YouTube Music window.");
+                    show_player_window_internal(&app_clone);
                 }
             }
         }
@@ -869,6 +931,7 @@ pub fn run() {
                 ai_priority: std::sync::RwLock::new(initial_ai_priority),
                 interactive_rects: std::sync::RwLock::new(Vec::new()),
                 is_cursor_interactive: AtomicBool::new(false),
+                runtime_mode: std::sync::RwLock::new("dynamic".to_string()),
             }
         })
         .invoke_handler(tauri::generate_handler![
@@ -913,6 +976,19 @@ pub fn run() {
             sync_translation_settings,
             set_display_mode
         ])
+        .on_window_event(|window, event| {
+            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                if window.label() == "ytmusic" {
+                    api.prevent_close();
+                    let _ = window.hide();
+                    compress_memory();
+                    println!("[Window] Prevented close on ytmusic -> hidden instead of closing app.");
+                } else if window.label() == "settings" || window.label() == "share" {
+                    api.prevent_close();
+                    let _ = window.hide();
+                }
+            }
+        })
         .setup(|app| {
             let gs = app.global_shortcut();
             let shortcuts_to_register = [

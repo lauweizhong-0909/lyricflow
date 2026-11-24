@@ -607,8 +607,18 @@ pub fn start_cdp_poller(
     tauri::async_runtime::spawn(async move {
         let client = reqwest::Client::new();
         loop {
-            // Check port 9222 (External Chrome) first, then port 9223 (Internal Standalone Window)
-            let ports = [9222, 9223];
+            // Determine ports according to runtime_mode
+            let current_mode = {
+                let state = app_handle.state::<crate::AppState>();
+                state.runtime_mode.read().map(|m| m.clone()).unwrap_or_else(|_| "dynamic".to_string())
+            };
+
+            let ports: Vec<u16> = match current_mode.as_str() {
+                "chrome" => vec![9222],
+                "standalone" => vec![9223],
+                _ => vec![9222, 9223],
+            };
+
             let mut matched_target = None;
             let mut port_open = false;
 
@@ -645,7 +655,7 @@ pub fn start_cdp_poller(
                         }),
                     );
 
-                    if let Err(e) = run_cdp_session(app_handle.clone(), &ws_url, &mut lyric_cmd_rx).await {
+                    if let Err(e) = run_cdp_session(app_handle.clone(), &ws_url, port, &mut lyric_cmd_rx).await {
                         eprintln!("[CDP] Session error: {}", e);
                     }
                 }
@@ -1844,6 +1854,7 @@ async fn fetch_lrclib_lyrics_inner(
 async fn run_cdp_session(
     app_handle: AppHandle,
     ws_url: &str,
+    current_port: u16,
     lyric_cmd_rx: &mut tokio::sync::mpsc::UnboundedReceiver<LyricCommand>,
 ) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     let (mut ws_stream, _) = connect_async(ws_url).await?;
@@ -2041,6 +2052,7 @@ async fn run_cdp_session(
     let current_isrc = Arc::new(Mutex::new(Option::<String>::None));
     let current_duration = Arc::new(Mutex::new(Option::<f64>::None));
     let mut empty_eval_count: usize = 0;
+    let mut check_counter: u64 = 0;
     let lrc_lines = Arc::new(Mutex::new(Vec::<LrcLine>::new()));
     let is_fetching = Arc::new(AtomicBool::new(false));
     let skipped_netease = Arc::new(Mutex::new(Vec::<i64>::new()));
@@ -2251,6 +2263,26 @@ async fn run_cdp_session(
                 }
             }
             _ = poll_interval.tick() => {
+                check_counter += 1;
+                if check_counter % 8 == 0 {
+                    let state = app_handle.state::<crate::AppState>();
+                    let current_m = state.runtime_mode.read().map(|m| m.clone()).unwrap_or_default();
+                    if current_port == 9223 {
+                        if current_m == "chrome" || (current_m == "dynamic" && crate::is_chrome_9222_alive().await) {
+                            println!("[CDP] Mode is '{}' and Chrome 9222 is active -> switching from standalone 9223 to Chrome!", current_m);
+                            if current_m == "dynamic" {
+                                crate::hide_player_window_internal(&app_handle);
+                            }
+                            break;
+                        }
+                    } else if current_port == 9222 {
+                        if current_m == "standalone" {
+                            println!("[CDP] Mode switched to standalone -> disconnecting Chrome 9222!");
+                            break;
+                        }
+                    }
+                }
+
                 let eval_msg = serde_json::json!({
                     "id": CDP_ID.fetch_add(1, Ordering::SeqCst),
                     "method": "Runtime.evaluate",
@@ -2622,6 +2654,15 @@ async fn run_cdp_session(
                     _ => {}
                 }
             }
+        }
+    }
+
+    if current_port == 9222 {
+        let state = app_handle.state::<crate::AppState>();
+        let current_m = state.runtime_mode.read().map(|m| m.clone()).unwrap_or_default();
+        if current_m == "dynamic" {
+            println!("[CDP] Chrome disconnected in dynamic mode. Re-showing internal YouTube Music window...");
+            crate::show_player_window_internal(&app_handle);
         }
     }
 

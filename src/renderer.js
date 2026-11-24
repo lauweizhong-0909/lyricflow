@@ -1950,7 +1950,13 @@ window.electronAPI.onChromeStatus((_, data) => {
     currentLines = [];
     currentActiveIndex = -1;
     lyricsScroller.style.transform = 'translateY(0px)';
-    lyricsScroller.innerHTML = '';
+    lyricsScroller.innerHTML = `
+      <div class="idle-placeholder">
+        <div class="idle-title">等待播放歌曲...</div>
+        <div class="idle-sub">YouTube Music 未连接或已暂停播放</div>
+      </div>
+    `;
+    showTopControls();
   }
 });
 
