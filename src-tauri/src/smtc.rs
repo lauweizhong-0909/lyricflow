@@ -34,8 +34,8 @@ pub fn start_smtc_poller(
         let mut prev_duration: f64 = 0.0;
         let current_video_id = Arc::new(Mutex::new(String::new()));
         let mut _current_song_start = std::time::Instant::now();
-        let mut last_position_sec: f64 = 0.0;
-        let mut last_position_sample_time = std::time::Instant::now();
+        let mut smoothed_playback_sec: f64 = 0.0;
+        let mut last_tick_time = std::time::Instant::now();
         let mut current_duration_sec: f64 = 0.0;
         let mut is_playing = false;
 
@@ -93,19 +93,37 @@ pub fn start_smtc_poller(
                             }
                         }
 
-                        // Read timeline
+                        // Monotonic continuous timeline tracking
+                        let now = std::time::Instant::now();
+                        let dt = now.duration_since(last_tick_time).as_secs_f64();
+                        last_tick_time = now;
+
+                        let mut expected_sec = if is_playing {
+                            smoothed_playback_sec + dt
+                        } else {
+                            smoothed_playback_sec
+                        };
+
                         if let Ok(timeline) = session.GetTimelineProperties() {
                             if let Ok(pos) = timeline.Position() {
                                 let live_sec = pos.Duration as f64 / 10_000_000.0;
-                                if (live_sec - last_position_sec).abs() > 0.05 || live_sec < last_position_sec {
-                                    last_position_sec = live_sec;
-                                    last_position_sample_time = std::time::Instant::now();
+                                let diff = live_sec - expected_sec;
+                                if diff.abs() > 2.0 {
+                                    // User performed a real seek/skip in YouTube Music: snap immediately
+                                    expected_sec = live_sec;
+                                } else if is_playing {
+                                    // Normal playback: soft drift correction towards SMTC sample, strictly monotonic forward!
+                                    expected_sec = (expected_sec + diff * 0.08).max(smoothed_playback_sec);
+                                } else {
+                                    // Paused: snap to reported position
+                                    expected_sec = live_sec;
                                 }
                             }
                             if let Ok(end) = timeline.EndTime() {
                                 current_duration_sec = end.Duration as f64 / 10_000_000.0;
                             }
                         }
+                        smoothed_playback_sec = expected_sec;
 
                         // Read media properties (Title, Artist)
                         if let Ok(prop_op) = session.TryGetMediaPropertiesAsync() {
@@ -159,8 +177,8 @@ pub fn start_smtc_poller(
                                         current_title = title.clone();
                                         current_artist = artist.clone();
                                         _current_song_start = std::time::Instant::now();
-                                        last_position_sec = 0.0;
-                                        last_position_sample_time = std::time::Instant::now();
+                                        smoothed_playback_sec = 0.0;
+                                        last_tick_time = std::time::Instant::now();
 
                                         *lrc_lines.lock().await = Vec::new();
                                         *skipped_netease.lock().await = Vec::new();
@@ -243,21 +261,17 @@ pub fn start_smtc_poller(
                             }
                         }
 
-                        // Calculate effective current playing time
-                        let elapsed_since_sample = if is_playing {
-                            last_position_sample_time.elapsed().as_secs_f64()
-                        } else {
-                            0.0
-                        };
-                        let mut effective_sec = last_position_sec + elapsed_since_sample;
-
-                        // Add user offset
+                        // Add user offset to smoothed monotonic time
                         let state = app_handle.state::<crate::AppState>();
                         let offset_ms = state.lyrics_offset.load(Ordering::SeqCst);
                         let offset_sec = offset_ms as f64 / 1000.0;
-                        effective_sec = (effective_sec + offset_sec).max(0.0);
+                        let effective_sec = (smoothed_playback_sec + offset_sec).max(0.0);
 
                         has_ever_seen_chrome = true;
+                        if current_mode == "dynamic" {
+                            // Chrome is actively playing in dynamic mode -> hide standalone window
+                            crate::hide_player_window_internal(&app_handle);
+                        }
                         if last_status != "connected" {
                             last_status = "connected".to_string();
                             let _ = app_handle.emit("chrome-status", serde_json::json!({
@@ -337,9 +351,11 @@ pub fn start_smtc_poller(
                             }));
                         }
                     } else {
-                        if crate::is_chrome_process_running() {
+                        let chrome_active = crate::is_chrome_process_running();
+                        if chrome_active {
                             has_ever_seen_chrome = true;
                         }
+
                         if last_status != "waiting" {
                             last_status = "waiting".to_string();
                             let _ = app_handle.emit("chrome-status", serde_json::json!({
@@ -347,10 +363,15 @@ pub fn start_smtc_poller(
                                 "message": "Waiting for Chrome audio playback..."
                             }));
                         }
-                        // Check if Chrome process has completely closed in Chrome mode or Dynamic mode with previous playback
-                        if has_ever_seen_chrome && (current_mode == "chrome" || current_mode == "dynamic") && !crate::is_chrome_process_running() {
-                            println!("[SMTC] Chrome is closed -> exiting application as requested.");
-                            std::process::exit(0);
+
+                        if !chrome_active {
+                            if current_mode == "dynamic" {
+                                // Dynamic mode: Chrome has no active visible window -> automatically pop up standalone window!
+                                crate::show_player_window_internal(&app_handle);
+                            } else if has_ever_seen_chrome && current_mode == "chrome" {
+                                println!("[SMTC] Chrome is closed -> exiting application as requested.");
+                                std::process::exit(0);
+                            }
                         }
                     }
                 }

@@ -467,33 +467,68 @@ pub async fn is_chrome_9222_alive() -> bool {
 
 #[cfg(target_os = "windows")]
 pub fn is_chrome_process_running() -> bool {
+    use std::collections::HashSet;
     use windows::Win32::System::Diagnostics::ToolHelp::{
         CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W, TH32CS_SNAPPROCESS,
     };
-    unsafe {
-        let snapshot = match CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) {
-            Ok(s) => s,
-            Err(_) => return false,
-        };
-        let mut entry = PROCESSENTRY32W::default();
-        entry.dwSize = std::mem::size_of::<PROCESSENTRY32W>() as u32;
+    use windows::Win32::UI::WindowsAndMessaging::{
+        EnumWindows, GetWindowThreadProcessId, IsWindowVisible, GetWindowTextLengthW,
+    };
+    use windows::Win32::Foundation::{BOOL, HWND, LPARAM};
 
-        if Process32FirstW(snapshot, &mut entry).is_ok() {
-            loop {
-                let name = String::from_utf16_lossy(&entry.szExeFile);
-                let trimmed = name.trim_matches('\0').to_lowercase();
-                if trimmed == "chrome.exe" {
-                    let _ = windows::Win32::Foundation::CloseHandle(snapshot);
-                    return true;
-                }
-                if Process32NextW(snapshot, &mut entry).is_err() {
-                    break;
+    let mut chrome_pids = HashSet::new();
+    unsafe {
+        if let Ok(snapshot) = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) {
+            let mut entry = PROCESSENTRY32W::default();
+            entry.dwSize = std::mem::size_of::<PROCESSENTRY32W>() as u32;
+            if Process32FirstW(snapshot, &mut entry).is_ok() {
+                loop {
+                    let name = String::from_utf16_lossy(&entry.szExeFile);
+                    let trimmed = name.trim_matches('\0').to_lowercase();
+                    if trimmed == "chrome.exe" {
+                        chrome_pids.insert(entry.th32ProcessID);
+                    }
+                    if Process32NextW(snapshot, &mut entry).is_err() {
+                        break;
+                    }
                 }
             }
+            let _ = windows::Win32::Foundation::CloseHandle(snapshot);
         }
-        let _ = windows::Win32::Foundation::CloseHandle(snapshot);
     }
-    false
+
+    if chrome_pids.is_empty() {
+        return false;
+    }
+
+    struct EnumContext<'a> {
+        pids: &'a HashSet<u32>,
+        found: bool,
+    }
+
+    unsafe extern "system" fn enum_win(hwnd: HWND, lparam: LPARAM) -> BOOL {
+        let ctx = &mut *(lparam.0 as *mut EnumContext);
+        if IsWindowVisible(hwnd).as_bool() && GetWindowTextLengthW(hwnd) > 0 {
+            let mut pid = 0u32;
+            GetWindowThreadProcessId(hwnd, Some(&mut pid));
+            if ctx.pids.contains(&pid) {
+                ctx.found = true;
+                return BOOL(0); // Visible active Chrome window found!
+            }
+        }
+        BOOL(1)
+    }
+
+    let mut ctx = EnumContext {
+        pids: &chrome_pids,
+        found: false,
+    };
+
+    unsafe {
+        let _ = EnumWindows(Some(enum_win), LPARAM(&mut ctx as *mut EnumContext as isize));
+    }
+
+    ctx.found
 }
 
 #[cfg(not(target_os = "windows"))]

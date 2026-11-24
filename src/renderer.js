@@ -479,7 +479,7 @@ function startWordAnimationLoop() {
   if (wordAnimationRaf) return;
   function tick() {
     const elapsed = isCurrentlyPlaying ? ((performance.now() - lastPlaybackUpdateTimestamp) / 1000) : 0;
-    const estimatedSec = Math.max(0, lastKnownPlaybackSec + (isCurrentlyPlaying ? Math.min(elapsed, 1.2) : 0));
+    const estimatedSec = Math.max(0, lastKnownPlaybackSec + (isCurrentlyPlaying ? Math.min(elapsed, 5.0) : 0));
     
     // Smoothly progress currentActiveIndex in real-time when lines have timestamps
     const hasNumericTimes = Array.isArray(currentLines) && currentLines.length > 0 && typeof currentLines[0]?.time === 'number';
