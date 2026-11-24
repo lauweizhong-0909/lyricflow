@@ -11,6 +11,15 @@ use windows::Media::Control::{
 
 use crate::cdp::{self, LrcLine, LyricCommand, SEARCH_ID_COUNTER};
 
+fn simple_track_hash(title: &str, artist: &str) -> String {
+    use std::collections::hash_map::DefaultHasher;
+    use std::hash::{Hash, Hasher};
+    let mut hasher = DefaultHasher::new();
+    title.to_lowercase().hash(&mut hasher);
+    artist.to_lowercase().hash(&mut hasher);
+    format!("yt_{:016x}", hasher.finish())
+}
+
 pub fn start_smtc_poller(
     app_handle: AppHandle,
     mut lyric_cmd_rx: tokio::sync::mpsc::UnboundedReceiver<LyricCommand>,
@@ -20,6 +29,10 @@ pub fn start_smtc_poller(
 
         let mut current_title = String::new();
         let mut current_artist = String::new();
+        let mut prev_title = String::new();
+        let mut prev_artist = String::new();
+        let mut prev_duration: f64 = 0.0;
+        let current_video_id = Arc::new(Mutex::new(String::new()));
         let mut _current_song_start = std::time::Instant::now();
         let mut last_position_sec: f64 = 0.0;
         let mut last_position_sample_time = std::time::Instant::now();
@@ -107,6 +120,42 @@ pub fn start_smtc_poller(
 
                                     if !is_same_song {
                                         println!("[SMTC] 🎵 New song detected from Chrome: '{}' - '{}'", title, artist);
+
+                                        // 1. Auto-save previous track to shared cache if it had lyrics
+                                        let prev_lines = lrc_lines.lock().await.clone();
+                                        if !prev_title.is_empty() && !prev_lines.is_empty() {
+                                            let resolved_vid = current_video_id.lock().await.clone();
+                                            let vid = if !resolved_vid.is_empty() {
+                                                resolved_vid
+                                            } else {
+                                                simple_track_hash(&prev_title, &prev_artist)
+                                            };
+                                            let state = app_handle.state::<crate::AppState>();
+                                            let prev_offset = state.lyrics_offset.load(Ordering::SeqCst);
+                                            let prev_source_name = current_active_source.lock().await.clone();
+                                            let (provider, tier, resource_id) = match prev_source_name.as_deref() {
+                                                Some("kugou_krc") => ("kugou_krc".to_string(), 1, current_kugou_hash.lock().await.clone()),
+                                                Some("netease") => ("netease".to_string(), 2, current_netease_id.lock().await.map(|i| i.to_string())),
+                                                Some("lrclib") => ("lrclib".to_string(), 3, None),
+                                                _ => ("lrclib".to_string(), 2, None),
+                                            };
+                                            let entry = crate::cache::SongCacheEntry {
+                                                video_id: vid,
+                                                title: prev_title.clone(),
+                                                artist: prev_artist.clone(),
+                                                duration: if prev_duration > 0.0 { Some(prev_duration) } else { None },
+                                                source: crate::cache::LyricSourceInfo { provider, tier, resource_id },
+                                                user_offset: prev_offset,
+                                                lyrics: Some(prev_lines),
+                                                updated_at: std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0),
+                                            };
+                                            let _ = crate::cache::save_cache(&entry);
+                                        }
+
+                                        prev_title = title.clone();
+                                        prev_artist = artist.clone();
+                                        prev_duration = current_duration_sec;
+
                                         current_title = title.clone();
                                         current_artist = artist.clone();
                                         _current_song_start = std::time::Instant::now();
@@ -123,31 +172,72 @@ pub fn start_smtc_poller(
                                         skip_isrc.store(false, Ordering::SeqCst);
                                         skip_better_lyrics.store(false, Ordering::SeqCst);
                                         *current_active_source.lock().await = None;
+                                        *current_video_id.lock().await = String::new();
 
-                                        let search_id = SEARCH_ID_COUNTER.fetch_add(1, Ordering::SeqCst) + 1;
-                                        let dur_mutex = Arc::new(Mutex::new(if current_duration_sec > 0.0 { Some(current_duration_sec) } else { None }));
-                                        let isrc_mutex = Arc::new(Mutex::new(None));
+                                        // 2. Check if this song is ALREADY in the unified cache!
+                                        let mut hit_cache = false;
+                                        if let Some(cached) = crate::cache::load_cache_by_title_artist(&current_title, &current_artist) {
+                                            if let Some(lines) = cached.lyrics {
+                                                if !lines.is_empty() {
+                                                    println!("[SMTC Cache] ⚡ Hit local shared cache for '{} - {}' (video_id: '{}', offset: {}ms, {} lines)",
+                                                        current_title, current_artist, cached.video_id, cached.user_offset, lines.len());
+                                                    *current_video_id.lock().await = cached.video_id.clone();
+                                                    let state = app_handle.state::<crate::AppState>();
+                                                    state.lyrics_offset.store(cached.user_offset, Ordering::SeqCst);
 
-                                        cdp::fetch_hybrid_lyrics(
-                                            app_handle.clone(),
-                                            search_id,
-                                            isrc_mutex,
-                                            current_title.clone(),
-                                            current_artist.clone(),
-                                            dur_mutex,
-                                            lrc_lines.clone(),
-                                            is_fetching.clone(),
-                                            skipped_netease.clone(),
-                                            current_netease_id.clone(),
-                                            skipped_lrclib.clone(),
-                                            current_lrclib_id.clone(),
-                                            skipped_kugou.clone(),
-                                            current_kugou_hash.clone(),
-                                            skip_isrc.clone(),
-                                            skip_better_lyrics.clone(),
-                                            current_active_source.clone(),
-                                            false,
-                                        ).await;
+                                                    *current_active_source.lock().await = Some(cached.source.provider.clone());
+                                                    if cached.source.provider == "kugou_krc" {
+                                                        *current_kugou_hash.lock().await = cached.source.resource_id.clone();
+                                                    } else if cached.source.provider == "netease" {
+                                                        *current_netease_id.lock().await = cached.source.resource_id.as_deref().and_then(|r| r.parse::<i64>().ok());
+                                                    }
+
+                                                    *lrc_lines.lock().await = lines;
+                                                    hit_cache = true;
+                                                }
+                                            }
+                                        }
+
+                                        if !hit_cache {
+                                            // Reset offset to 0 on new uncached song
+                                            let state = app_handle.state::<crate::AppState>();
+                                            state.lyrics_offset.store(0, Ordering::SeqCst);
+
+                                            // 3. Resolve real YouTube Music video_id in background
+                                            let title_c = current_title.clone();
+                                            let artist_c = current_artist.clone();
+                                            let vid_holder = current_video_id.clone();
+                                            tauri::async_runtime::spawn(async move {
+                                                if let Some(vid) = crate::cache::resolve_youtube_video_id(&title_c, &artist_c).await {
+                                                    *vid_holder.lock().await = vid;
+                                                }
+                                            });
+
+                                            let search_id = SEARCH_ID_COUNTER.fetch_add(1, Ordering::SeqCst) + 1;
+                                            let dur_mutex = Arc::new(Mutex::new(if current_duration_sec > 0.0 { Some(current_duration_sec) } else { None }));
+                                            let isrc_mutex = Arc::new(Mutex::new(None));
+
+                                            cdp::fetch_hybrid_lyrics(
+                                                app_handle.clone(),
+                                                search_id,
+                                                isrc_mutex,
+                                                current_title.clone(),
+                                                current_artist.clone(),
+                                                dur_mutex,
+                                                lrc_lines.clone(),
+                                                is_fetching.clone(),
+                                                skipped_netease.clone(),
+                                                current_netease_id.clone(),
+                                                skipped_lrclib.clone(),
+                                                current_lrclib_id.clone(),
+                                                skipped_kugou.clone(),
+                                                current_kugou_hash.clone(),
+                                                skip_isrc.clone(),
+                                                skip_better_lyrics.clone(),
+                                                current_active_source.clone(),
+                                                false,
+                                            ).await;
+                                        }
                                     }
                                 }
                             }

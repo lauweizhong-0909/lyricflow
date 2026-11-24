@@ -2422,12 +2422,13 @@ async fn run_cdp_session(
                                         *current_active_source.lock().await = None;
 
                                         // ─────────────────────────────────────────────────────────────
-                                        // 检查当前 video_id 是否存在本地缓存
+                                        // 检查当前 video_id 是否存在本地缓存（支持 video_id 与 Title+Artist 双轨回退）
                                         // ─────────────────────────────────────────────────────────────
                                         let cached_entry = if !current_video_id.is_empty() {
                                             crate::cache::load_cache(&current_video_id)
+                                                .or_else(|| crate::cache::load_cache_by_title_artist(&current_title, &current_artist))
                                         } else {
-                                            None
+                                            crate::cache::load_cache_by_title_artist(&current_title, &current_artist)
                                         };
 
                                         let mut hit_tier1_cache = false;
