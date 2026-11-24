@@ -9,7 +9,7 @@ use tokio_tungstenite::connect_async;
 use tokio_tungstenite::tungstenite::Message;
 
 static CDP_ID: AtomicI64 = AtomicI64::new(1);
-static SEARCH_ID_COUNTER: AtomicU64 = AtomicU64::new(0);
+pub static SEARCH_ID_COUNTER: AtomicU64 = AtomicU64::new(0);
 
 #[derive(Debug, Clone)]
 pub enum LyricCommand {
@@ -1135,7 +1135,7 @@ Duration: {}"#,
     Err(if last_error.is_empty() { "NVIDIA API 请求失败".to_string() } else { last_error })
 }
 
-async fn fetch_hybrid_lyrics(
+pub async fn fetch_hybrid_lyrics(
     app_handle: AppHandle,
     search_id: u64,
     current_isrc: Arc<Mutex<Option<String>>>,

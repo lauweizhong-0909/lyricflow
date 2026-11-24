@@ -2,6 +2,7 @@ mod cdp;
 mod luminance;
 mod netease;
 mod webhook;
+mod smtc;
 pub mod kugou;
 pub mod better_lyrics;
 pub mod lang;
@@ -28,12 +29,20 @@ pub struct AppState {
     pub http_client: reqwest::Client,
     pub lyrics_offset: AtomicI64,
     pub lyric_cmd_tx: tokio::sync::mpsc::UnboundedSender<cdp::LyricCommand>,
+    pub smtc_cmd_tx: tokio::sync::mpsc::UnboundedSender<cdp::LyricCommand>,
     pub gemini_api_key: std::sync::RwLock<String>,
     pub nvidia_api_key: std::sync::RwLock<String>,
     pub ai_priority: std::sync::RwLock<String>,
     pub interactive_rects: std::sync::RwLock<Vec<RectDto>>,
     pub is_cursor_interactive: AtomicBool,
     pub runtime_mode: std::sync::RwLock<String>,
+}
+
+impl AppState {
+    pub fn dispatch_command(&self, cmd: cdp::LyricCommand) {
+        let _ = self.lyric_cmd_tx.send(cmd.clone());
+        let _ = self.smtc_cmd_tx.send(cmd);
+    }
 }
 
 #[tauri::command]
@@ -304,25 +313,25 @@ async fn search_netease(
 
 #[tauri::command]
 fn request_lrclib(state: State<AppState>) {
-    let _ = state.lyric_cmd_tx.send(cdp::LyricCommand::ForceLrclib);
+    state.dispatch_command(cdp::LyricCommand::ForceLrclib);
 }
 
 #[tauri::command]
 fn request_next_lyrics(state: State<AppState>) {
-    let _ = state.lyric_cmd_tx.send(cdp::LyricCommand::NextLyrics);
+    state.dispatch_command(cdp::LyricCommand::NextLyrics);
 }
 
 #[tauri::command]
 fn request_next_lyrics_force(state: State<AppState>, provider: Option<String>) {
     match provider.as_deref() {
         Some("netease") => {
-            let _ = state.lyric_cmd_tx.send(cdp::LyricCommand::ForceNetease);
+            state.dispatch_command(cdp::LyricCommand::ForceNetease);
         }
         Some("lrclib") => {
-            let _ = state.lyric_cmd_tx.send(cdp::LyricCommand::ForceLrclib);
+            state.dispatch_command(cdp::LyricCommand::ForceLrclib);
         }
         _ => {
-            let _ = state.lyric_cmd_tx.send(cdp::LyricCommand::NextLyrics);
+            state.dispatch_command(cdp::LyricCommand::NextLyrics);
         }
     }
 }
@@ -336,17 +345,17 @@ fn start_dragging(window: WebviewWindow) {
 fn media_control(state: State<AppState>, action: String, value: Option<f64>) {
     match action.as_str() {
         "play_pause" | "playPause" | "toggle_play" => {
-            let _ = state.lyric_cmd_tx.send(cdp::LyricCommand::MediaPlayPause);
+            state.dispatch_command(cdp::LyricCommand::MediaPlayPause);
         }
         "next" | "next_track" => {
-            let _ = state.lyric_cmd_tx.send(cdp::LyricCommand::MediaNext);
+            state.dispatch_command(cdp::LyricCommand::MediaNext);
         }
         "prev" | "previous" | "prev_track" => {
-            let _ = state.lyric_cmd_tx.send(cdp::LyricCommand::MediaPrev);
+            state.dispatch_command(cdp::LyricCommand::MediaPrev);
         }
         "seek" => {
             if let Some(sec) = value {
-                let _ = state.lyric_cmd_tx.send(cdp::LyricCommand::MediaSeek(sec));
+                state.dispatch_command(cdp::LyricCommand::MediaSeek(sec));
             }
         }
         _ => {}
@@ -560,6 +569,37 @@ pub fn launch_chrome_debug_with_restore() {
     });
 }
 
+pub fn launch_normal_chrome() {
+    tokio::task::spawn_blocking(|| {
+        let candidates = [
+            r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+            r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
+        ];
+        let mut chrome_bin = None;
+        for c in candidates {
+            if std::path::Path::new(c).exists() {
+                chrome_bin = Some(c.to_string());
+                break;
+            }
+        }
+        if chrome_bin.is_none() {
+            if let Ok(local_app_data) = std::env::var("LOCALAPPDATA") {
+                let p = std::path::PathBuf::from(local_app_data)
+                    .join(r"Google\Chrome\Application\chrome.exe");
+                if p.exists() {
+                    chrome_bin = Some(p.to_string_lossy().to_string());
+                }
+            }
+        }
+
+        if let Some(bin) = chrome_bin {
+            let _ = std::process::Command::new(bin)
+                .arg("https://music.youtube.com")
+                .spawn();
+        }
+    });
+}
+
 pub fn apply_runtime_mode(app: AppHandle, mode: String) {
     let mode_str = mode.clone();
     let app_clone = app.clone();
@@ -575,11 +615,11 @@ pub fn apply_runtime_mode(app: AppHandle, mode: String) {
     tauri::async_runtime::spawn(async move {
         match mode_str.as_str() {
             "chrome" => {
-                println!("[Mode] Applying CHROME mode...");
+                println!("[Mode] Applying CHROME mode (via Windows SMTC)...");
                 hide_player_window_internal(&app_clone);
-                if !is_chrome_9222_alive().await {
-                    println!("[Mode] Chrome port 9222 not active, launching debug Chrome with session restore...");
-                    launch_chrome_debug_with_restore();
+                if !is_chrome_process_running() {
+                    println!("[Mode] Chrome not currently running, launching normal Chrome...");
+                    launch_normal_chrome();
                 }
             }
             "standalone" => {
@@ -589,16 +629,11 @@ pub fn apply_runtime_mode(app: AppHandle, mode: String) {
             "dynamic" | _ => {
                 println!("[Mode] Applying DYNAMIC mode...");
                 let proc_running = is_chrome_process_running();
-                let port_alive = is_chrome_9222_alive().await;
-                println!("[Mode] Dynamic check: proc_running={}, port_alive={}", proc_running, port_alive);
+                println!("[Mode] Dynamic check: proc_running={}", proc_running);
 
-                if port_alive {
-                    println!("[Mode] Dynamic: Active Chrome 9222 detected! Using Chrome and hiding standalone window.");
+                if proc_running {
+                    println!("[Mode] Dynamic: Active Chrome detected! Using Chrome via Windows SMTC and keeping standalone window hidden.");
                     hide_player_window_internal(&app_clone);
-                } else if proc_running {
-                    println!("[Mode] Dynamic: Chrome is open in background! Launching debug instance with session restore...");
-                    hide_player_window_internal(&app_clone);
-                    launch_chrome_debug_with_restore();
                 } else {
                     println!("[Mode] Dynamic: No Chrome detected. Showing standalone YouTube Music window.");
                     show_player_window_internal(&app_clone);
@@ -855,6 +890,7 @@ fn save_window_bounds(win: &WebviewWindow) {
 
 pub fn run() {
     let (lyric_cmd_tx, lyric_cmd_rx) = tokio::sync::mpsc::unbounded_channel::<cdp::LyricCommand>();
+    let (smtc_cmd_tx, smtc_cmd_rx) = tokio::sync::mpsc::unbounded_channel::<cdp::LyricCommand>();
 
     tauri::Builder::default()
         .plugin(
@@ -882,15 +918,15 @@ pub fn run() {
                             hide_player_window(app.clone());
                         } else if shortcut.matches(Modifiers::CONTROL | Modifiers::ALT, Code::KeyR) {
                             println!("[GlobalShortcut] Ctrl+Alt+R (Force LRCLIB)");
-                            let _ = state.lyric_cmd_tx.send(cdp::LyricCommand::ForceLrclib);
+                            state.dispatch_command(cdp::LyricCommand::ForceLrclib);
                             let _ = app.emit("trigger-refresh-lrclib", ());
                         } else if shortcut.matches(Modifiers::CONTROL | Modifiers::ALT, Code::KeyT) {
                             println!("[GlobalShortcut] Ctrl+Alt+T (Next / AI Sync)");
-                            let _ = state.lyric_cmd_tx.send(cdp::LyricCommand::NextLyrics);
+                            state.dispatch_command(cdp::LyricCommand::NextLyrics);
                             let _ = app.emit("trigger-refresh-shortcut", ());
                         } else if shortcut.matches(Modifiers::CONTROL | Modifiers::ALT, Code::KeyY) {
                             println!("[GlobalShortcut] Ctrl+Alt+Y (Restart from Tier 1 / Next Candidate)");
-                            let _ = state.lyric_cmd_tx.send(cdp::LyricCommand::ForceNetease);
+                            state.dispatch_command(cdp::LyricCommand::ForceNetease);
                             let _ = app.emit("trigger-refresh-netease", ());
                         } else if shortcut.matches(Modifiers::CONTROL | Modifiers::ALT, Code::KeyP) {
                             println!("[GlobalShortcut] Ctrl+Alt+P (Toggle Mini Player Mode)");
@@ -925,6 +961,7 @@ pub fn run() {
                 http_client: reqwest::Client::new(),
                 lyrics_offset: AtomicI64::new(0),
                 lyric_cmd_tx,
+                smtc_cmd_tx,
                 gemini_api_key: std::sync::RwLock::new(initial_gemini_key),
                 nvidia_api_key: std::sync::RwLock::new(initial_nvidia_key),
                 ai_priority: std::sync::RwLock::new(initial_ai_priority),
@@ -1156,6 +1193,9 @@ pub fn run() {
 
             // Background Webhook Server (Port 51713)
             webhook::start_webhook_server(app.handle().clone(), 51713);
+
+            // Windows System Media Transport Controls (SMTC) Poller
+            smtc::start_smtc_poller(app.handle().clone(), smtc_cmd_rx);
 
             // Chrome Remote Debugging Poller (Port 9222)
             cdp::start_cdp_poller(app.handle().clone(), lyric_cmd_rx);

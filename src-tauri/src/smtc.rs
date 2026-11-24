@@ -1,0 +1,292 @@
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
+use std::time::Duration;
+use tauri::{AppHandle, Emitter, Manager};
+use tokio::sync::Mutex;
+use windows::Media::Control::{
+    GlobalSystemMediaTransportControlsSession,
+    GlobalSystemMediaTransportControlsSessionManager,
+    GlobalSystemMediaTransportControlsSessionPlaybackStatus,
+};
+
+use crate::cdp::{self, LrcLine, LyricCommand, SEARCH_ID_COUNTER};
+
+pub fn start_smtc_poller(
+    app_handle: AppHandle,
+    mut lyric_cmd_rx: tokio::sync::mpsc::UnboundedReceiver<LyricCommand>,
+) {
+    tauri::async_runtime::spawn(async move {
+        println!("[SMTC] Starting Windows System Media Transport Controls poller...");
+
+        let mut current_title = String::new();
+        let mut current_artist = String::new();
+        let mut _current_song_start = std::time::Instant::now();
+        let mut last_position_sec: f64 = 0.0;
+        let mut last_position_sample_time = std::time::Instant::now();
+        let mut current_duration_sec: f64 = 0.0;
+        let mut is_playing = false;
+
+        let lrc_lines = Arc::new(Mutex::new(Vec::<LrcLine>::new()));
+        let is_fetching = Arc::new(AtomicBool::new(false));
+        let skipped_netease = Arc::new(Mutex::new(Vec::<i64>::new()));
+        let current_netease_id = Arc::new(Mutex::new(Option::<i64>::None));
+        let skipped_lrclib = Arc::new(Mutex::new(Vec::<i64>::new()));
+        let current_lrclib_id = Arc::new(Mutex::new(Option::<i64>::None));
+        let skipped_kugou = Arc::new(Mutex::new(Vec::<String>::new()));
+        let current_kugou_hash = Arc::new(Mutex::new(Option::<String>::None));
+        let skip_isrc = Arc::new(AtomicBool::new(false));
+        let skip_better_lyrics = Arc::new(AtomicBool::new(false));
+        let current_active_source = Arc::new(Mutex::new(Option::<String>::None));
+
+        let mut poll_interval = tokio::time::interval(Duration::from_millis(250));
+
+        loop {
+            tokio::select! {
+                cmd = lyric_cmd_rx.recv() => {
+                    if let Some(cmd) = cmd {
+                        handle_media_command(&cmd).await;
+                    }
+                }
+                _ = poll_interval.tick() => {
+                    // Check active runtime mode
+                    let current_mode = {
+                        let state = app_handle.state::<crate::AppState>();
+                        state.runtime_mode.read().map(|m| m.clone()).unwrap_or_else(|_| "dynamic".to_string())
+                    };
+
+                    if current_mode == "standalone" {
+                        // In pure standalone mode, let CDP handle the internal window
+                        tokio::time::sleep(Duration::from_millis(500)).await;
+                        continue;
+                    }
+
+                    // Query Windows SMTC session manager
+                    let manager = match GlobalSystemMediaTransportControlsSessionManager::RequestAsync() {
+                        Ok(op) => match op.get() {
+                            Ok(mgr) => mgr,
+                            Err(_) => continue,
+                        },
+                        Err(_) => continue,
+                    };
+
+                    let session = find_chrome_session(&manager);
+                    if let Some(session) = session {
+                        // Read playback status
+                        if let Ok(info) = session.GetPlaybackInfo() {
+                            if let Ok(status) = info.PlaybackStatus() {
+                                is_playing = status == GlobalSystemMediaTransportControlsSessionPlaybackStatus::Playing;
+                            }
+                        }
+
+                        // Read timeline
+                        if let Ok(timeline) = session.GetTimelineProperties() {
+                            if let Ok(pos) = timeline.Position() {
+                                let live_sec = pos.Duration as f64 / 10_000_000.0;
+                                if (live_sec - last_position_sec).abs() > 0.05 || live_sec < last_position_sec {
+                                    last_position_sec = live_sec;
+                                    last_position_sample_time = std::time::Instant::now();
+                                }
+                            }
+                            if let Ok(end) = timeline.EndTime() {
+                                current_duration_sec = end.Duration as f64 / 10_000_000.0;
+                            }
+                        }
+
+                        // Read media properties (Title, Artist)
+                        if let Ok(prop_op) = session.TryGetMediaPropertiesAsync() {
+                            if let Ok(props) = prop_op.get() {
+                                let title = props.Title().map(|h| h.to_string_lossy()).unwrap_or_default().trim().to_string();
+                                let artist = props.Artist().map(|h| h.to_string_lossy()).unwrap_or_default().trim().to_string();
+
+                                if !title.is_empty() {
+                                    let is_same_song = !current_title.is_empty()
+                                        && crate::lang::is_title_match(&title, &current_title)
+                                        && (artist.is_empty() || current_artist.is_empty() || artist.to_lowercase() == current_artist.to_lowercase());
+
+                                    if !is_same_song {
+                                        println!("[SMTC] 🎵 New song detected from Chrome: '{}' - '{}'", title, artist);
+                                        current_title = title.clone();
+                                        current_artist = artist.clone();
+                                        _current_song_start = std::time::Instant::now();
+                                        last_position_sec = 0.0;
+                                        last_position_sample_time = std::time::Instant::now();
+
+                                        *lrc_lines.lock().await = Vec::new();
+                                        *skipped_netease.lock().await = Vec::new();
+                                        *current_netease_id.lock().await = None;
+                                        *skipped_lrclib.lock().await = Vec::new();
+                                        *current_lrclib_id.lock().await = None;
+                                        *skipped_kugou.lock().await = Vec::new();
+                                        *current_kugou_hash.lock().await = None;
+                                        skip_isrc.store(false, Ordering::SeqCst);
+                                        skip_better_lyrics.store(false, Ordering::SeqCst);
+                                        *current_active_source.lock().await = None;
+
+                                        let search_id = SEARCH_ID_COUNTER.fetch_add(1, Ordering::SeqCst) + 1;
+                                        let dur_mutex = Arc::new(Mutex::new(if current_duration_sec > 0.0 { Some(current_duration_sec) } else { None }));
+                                        let isrc_mutex = Arc::new(Mutex::new(None));
+
+                                        cdp::fetch_hybrid_lyrics(
+                                            app_handle.clone(),
+                                            search_id,
+                                            isrc_mutex,
+                                            current_title.clone(),
+                                            current_artist.clone(),
+                                            dur_mutex,
+                                            lrc_lines.clone(),
+                                            is_fetching.clone(),
+                                            skipped_netease.clone(),
+                                            current_netease_id.clone(),
+                                            skipped_lrclib.clone(),
+                                            current_lrclib_id.clone(),
+                                            skipped_kugou.clone(),
+                                            current_kugou_hash.clone(),
+                                            skip_isrc.clone(),
+                                            skip_better_lyrics.clone(),
+                                            current_active_source.clone(),
+                                            false,
+                                        ).await;
+                                    }
+                                }
+                            }
+                        }
+
+                        // Calculate effective current playing time
+                        let elapsed_since_sample = if is_playing {
+                            last_position_sample_time.elapsed().as_secs_f64()
+                        } else {
+                            0.0
+                        };
+                        let mut effective_sec = last_position_sec + elapsed_since_sample;
+
+                        // Add user offset
+                        let state = app_handle.state::<crate::AppState>();
+                        let offset_ms = state.lyrics_offset.load(Ordering::SeqCst);
+                        let offset_sec = offset_ms as f64 / 1000.0;
+                        effective_sec = (effective_sec + offset_sec).max(0.0);
+
+                        // Match current lyrics
+                        let lines_guard = lrc_lines.lock().await;
+                        if !lines_guard.is_empty() {
+                            let (active_idx, current_text, next_text) = find_active_lyrics(&lines_guard, effective_sec);
+                            let all_lines: Vec<String> = lines_guard.iter().map(|l| l.text.clone()).collect();
+                            let total = lines_guard.len();
+
+                            let _ = app_handle.emit("lyrics-update", serde_json::json!({
+                                "source": "page_synced",
+                                "title": current_title,
+                                "artist": current_artist,
+                                "artwork": "",
+                                "isPlaying": is_playing,
+                                "current": current_text,
+                                "next": next_text,
+                                "all": all_lines,
+                                "index": active_idx,
+                                "progress": format_time(effective_sec, current_duration_sec),
+                                "total": total,
+                                "currentSec": effective_sec,
+                                "durationSec": current_duration_sec
+                            }));
+                        } else if !current_title.is_empty() {
+                            let _ = app_handle.emit("lyrics-update", serde_json::json!({
+                                "source": "no_lyrics",
+                                "title": current_title,
+                                "artist": current_artist,
+                                "artwork": "",
+                                "isPlaying": is_playing,
+                                "current": "",
+                                "next": "",
+                                "all": Vec::<String>::new(),
+                                "index": 0,
+                                "progress": format_time(effective_sec, current_duration_sec),
+                                "total": 0,
+                                "currentSec": effective_sec,
+                                "durationSec": current_duration_sec
+                            }));
+                        }
+
+                        let _ = app_handle.emit("chrome-status", serde_json::json!({
+                            "status": "connected",
+                            "message": format!("Connected to Chrome: {} - {}", current_title, current_artist)
+                        }));
+                    } else {
+                        // Check if Chrome process has completely closed in Chrome mode or Dynamic mode with previous playback
+                        if current_mode == "chrome" && !crate::is_chrome_process_running() {
+                            println!("[SMTC] Chrome is closed -> exiting application as requested.");
+                            std::process::exit(0);
+                        }
+                    }
+                }
+            }
+        }
+    });
+}
+
+fn find_chrome_session(
+    manager: &GlobalSystemMediaTransportControlsSessionManager,
+) -> Option<GlobalSystemMediaTransportControlsSession> {
+    if let Ok(cur) = manager.GetCurrentSession() {
+        if is_chrome_or_browser_session(&cur) {
+            return Some(cur);
+        }
+    }
+    None
+}
+
+fn is_chrome_or_browser_session(session: &GlobalSystemMediaTransportControlsSession) -> bool {
+    if let Ok(app_id) = session.SourceAppUserModelId() {
+        let id_str = app_id.to_string_lossy().to_lowercase();
+        return id_str.contains("chrome") || id_str.contains("brave") || id_str.contains("edge");
+    }
+    false
+}
+
+async fn handle_media_command(cmd: &LyricCommand) {
+    if let Ok(manager) = GlobalSystemMediaTransportControlsSessionManager::RequestAsync() {
+        if let Ok(mgr) = manager.get() {
+            if let Some(session) = find_chrome_session(&mgr) {
+                match cmd {
+                    LyricCommand::MediaPlayPause => {
+                        let _ = session.TryTogglePlayPauseAsync();
+                    }
+                    LyricCommand::MediaNext => {
+                        let _ = session.TrySkipNextAsync();
+                    }
+                    LyricCommand::MediaPrev => {
+                        let _ = session.TrySkipPreviousAsync();
+                    }
+                    LyricCommand::MediaSeek(sec) => {
+                        let ns100 = (*sec * 10_000_000.0) as i64;
+                        let _ = session.TryChangePlaybackPositionAsync(ns100);
+                    }
+                    _ => {}
+                }
+            }
+        }
+    }
+}
+
+fn find_active_lyrics(lines: &[LrcLine], current_sec: f64) -> (usize, String, String) {
+    if lines.is_empty() {
+        return (0, String::new(), String::new());
+    }
+    let mut idx = 0;
+    for (i, line) in lines.iter().enumerate() {
+        if line.time <= current_sec {
+            idx = i;
+        } else {
+            break;
+        }
+    }
+    let current_text = lines.get(idx).map(|l| l.text.clone()).unwrap_or_default();
+    let next_text = lines.get(idx + 1).map(|l| l.text.clone()).unwrap_or_default();
+    (idx, current_text, next_text)
+}
+
+fn format_time(sec: f64, dur: f64) -> String {
+    let s_min = (sec / 60.0).floor() as i64;
+    let s_sec = (sec % 60.0).floor() as i64;
+    let d_min = (dur / 60.0).floor() as i64;
+    let d_sec = (dur % 60.0).floor() as i64;
+    format!("{:02}:{:02} / {:02}:{:02}", s_min, s_sec, d_min, d_sec)
+}
