@@ -39,6 +39,8 @@ pub fn start_smtc_poller(
         let current_active_source = Arc::new(Mutex::new(Option::<String>::None));
 
         let mut poll_interval = tokio::time::interval(Duration::from_millis(250));
+        let mut last_status = String::new();
+        let mut has_ever_seen_chrome = false;
 
         loop {
             tokio::select! {
@@ -165,25 +167,65 @@ pub fn start_smtc_poller(
                         let offset_sec = offset_ms as f64 / 1000.0;
                         effective_sec = (effective_sec + offset_sec).max(0.0);
 
+                        has_ever_seen_chrome = true;
+                        if last_status != "connected" {
+                            last_status = "connected".to_string();
+                            let _ = app_handle.emit("chrome-status", serde_json::json!({
+                                "status": "connected",
+                                "message": "Connected to Chrome"
+                            }));
+                        }
+
                         // Match current lyrics
                         let lines_guard = lrc_lines.lock().await;
                         if !lines_guard.is_empty() {
-                            let (active_idx, current_text, next_text) = find_active_lyrics(&lines_guard, effective_sec);
-                            let all_lines: Vec<String> = lines_guard.iter().map(|l| l.text.clone()).collect();
-                            let total = lines_guard.len();
+                            let (active_idx, _, _) = find_active_lyrics(&lines_guard, effective_sec);
+                            let all_objs: Vec<serde_json::Value> = lines_guard.iter().map(|l| serde_json::json!({
+                                "time": l.time,
+                                "text": cdp::format_lyric_line(&l.text),
+                                "translation": l.translation.as_deref().map(cdp::format_lyric_line),
+                                "romaji": l.romaji.as_deref().map(cdp::format_lyric_line),
+                                "words": l.words,
+                            })).collect();
+
+                            let curr_obj = if active_idx < lines_guard.len() {
+                                let l = &lines_guard[active_idx];
+                                serde_json::json!({
+                                    "time": l.time,
+                                    "text": cdp::format_lyric_line(&l.text),
+                                    "translation": l.translation.as_deref().map(cdp::format_lyric_line),
+                                    "romaji": l.romaji.as_deref().map(cdp::format_lyric_line),
+                                    "words": l.words,
+                                })
+                            } else {
+                                serde_json::Value::Null
+                            };
+
+                            let next_obj = if active_idx + 1 < lines_guard.len() {
+                                let l = &lines_guard[active_idx + 1];
+                                serde_json::json!({
+                                    "time": l.time,
+                                    "text": cdp::format_lyric_line(&l.text),
+                                    "translation": l.translation.as_deref().map(cdp::format_lyric_line),
+                                    "romaji": l.romaji.as_deref().map(cdp::format_lyric_line),
+                                    "words": l.words,
+                                })
+                            } else {
+                                serde_json::Value::Null
+                            };
 
                             let _ = app_handle.emit("lyrics-update", serde_json::json!({
-                                "source": "page_synced",
+                                "source": "lrclib_synced",
                                 "title": current_title,
                                 "artist": current_artist,
                                 "artwork": "",
                                 "isPlaying": is_playing,
-                                "current": current_text,
-                                "next": next_text,
-                                "all": all_lines,
+                                "current": curr_obj,
+                                "next": next_obj,
+                                "all": all_objs,
                                 "index": active_idx,
                                 "progress": format_time(effective_sec, current_duration_sec),
-                                "total": total,
+                                "total": lines_guard.len(),
                                 "currentSec": effective_sec,
                                 "durationSec": current_duration_sec
                             }));
@@ -194,9 +236,9 @@ pub fn start_smtc_poller(
                                 "artist": current_artist,
                                 "artwork": "",
                                 "isPlaying": is_playing,
-                                "current": "",
-                                "next": "",
-                                "all": Vec::<String>::new(),
+                                "current": serde_json::Value::Null,
+                                "next": serde_json::Value::Null,
+                                "all": Vec::<serde_json::Value>::new(),
                                 "index": 0,
                                 "progress": format_time(effective_sec, current_duration_sec),
                                 "total": 0,
@@ -204,14 +246,19 @@ pub fn start_smtc_poller(
                                 "durationSec": current_duration_sec
                             }));
                         }
-
-                        let _ = app_handle.emit("chrome-status", serde_json::json!({
-                            "status": "connected",
-                            "message": format!("Connected to Chrome: {} - {}", current_title, current_artist)
-                        }));
                     } else {
+                        if crate::is_chrome_process_running() {
+                            has_ever_seen_chrome = true;
+                        }
+                        if last_status != "waiting" {
+                            last_status = "waiting".to_string();
+                            let _ = app_handle.emit("chrome-status", serde_json::json!({
+                                "status": "waiting",
+                                "message": "Waiting for Chrome audio playback..."
+                            }));
+                        }
                         // Check if Chrome process has completely closed in Chrome mode or Dynamic mode with previous playback
-                        if current_mode == "chrome" && !crate::is_chrome_process_running() {
+                        if has_ever_seen_chrome && (current_mode == "chrome" || current_mode == "dynamic") && !crate::is_chrome_process_running() {
                             println!("[SMTC] Chrome is closed -> exiting application as requested.");
                             std::process::exit(0);
                         }

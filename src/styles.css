@@ -270,10 +270,11 @@ body.unlocked .top-controls:hover {
   align-items: center;
   justify-content: center;
   padding: 6px 20px;
-  word-break: break-word;
-  overflow-wrap: anywhere;
+  word-break: normal;
+  overflow-wrap: break-word;
   white-space: pre-wrap;
   text-align: center;
+  width: 100%;
   max-width: 90%;
   margin: 0 auto;
   flex-direction: column;
@@ -282,8 +283,8 @@ body.unlocked .top-controls:hover {
 
 .lyric-primary {
   width: 100%;
-  word-break: break-word;
-  overflow-wrap: anywhere;
+  word-break: normal;
+  overflow-wrap: break-word;
   white-space: pre-wrap;
   text-align: center;
   box-sizing: border-box;

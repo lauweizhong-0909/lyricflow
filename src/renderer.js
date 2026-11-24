@@ -799,10 +799,10 @@ function renderLyrics() {
       if (isInst) {
         if (line && typeof line === 'object') line.isInstrumental = true;
         const textFormatted = formatLineTextToWords('♪', line);
-        html += `<div class="lyric-line instrumental-line" data-index="${idx}">${textFormatted}</div>`;
+        html += `<div class="lyric-line instrumental-line" data-index="${idx}"><div class="lyric-primary">${textFormatted}</div></div>`;
       } else if (typeof line === 'string') {
         const textFormatted = formatLineTextToWords(line, null);
-        html += `<div class="lyric-line" data-index="${idx}">${textFormatted}</div>`;
+        html += `<div class="lyric-line" data-index="${idx}"><div class="lyric-primary">${textFormatted}</div></div>`;
       } else {
         const textFormatted = formatLineTextToWords(line.text, line);
         let lineHtml = `<div class="lyric-primary">${textFormatted}</div>`;
