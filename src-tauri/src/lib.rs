@@ -95,10 +95,19 @@ fn compress_memory() {
 #[cfg(not(target_os = "windows"))]
 fn compress_memory() {}
 
+fn trigger_webview_gc(app_handle: &tauri::AppHandle) {
+    for label in ["main", "ytmusic"] {
+        if let Some(win) = app_handle.get_webview_window(label) {
+            let _ = win.eval("if (typeof window.gc === 'function') { window.gc(); }");
+        }
+    }
+}
+
 #[tauri::command]
-fn compress_ram() {
+fn compress_ram(app_handle: tauri::AppHandle) {
+    trigger_webview_gc(&app_handle);
     compress_memory();
-    println!("[Memory] Process & WebView2 RAM working set recursively compressed.");
+    println!("[Memory] Process working set trimmed and WebView2 JS GC triggered.");
 }
 
 #[tauri::command]
@@ -127,6 +136,7 @@ pub fn show_player_window_internal(app_handle: &tauri::AppHandle) {
 pub fn hide_player_window_internal(app_handle: &tauri::AppHandle) {
     if let Some(yt_win) = app_handle.get_webview_window("ytmusic") {
         let _ = yt_win.hide();
+        trigger_webview_gc(app_handle);
         compress_memory();
         let _ = app_handle.emit("player-window-changed", false);
         println!("[Player] YouTube Music window hidden — RAM compressed!");
@@ -375,7 +385,7 @@ fn open_settings_window(app_handle: AppHandle) {
             "settings",
             tauri::WebviewUrl::App("settings.html".into()),
         )
-        .title("LyricFlow - 设置")
+        .title("LyricFlow - Settings")
         .inner_size(760.0, 620.0)
         .min_inner_size(640.0, 500.0)
         .resizable(true)
@@ -385,13 +395,6 @@ fn open_settings_window(app_handle: AppHandle) {
         .build();
 
         if let Ok(w) = win_res {
-            let s_clone = w.clone();
-            w.on_window_event(move |event| {
-                if let tauri::WindowEvent::CloseRequested { api, .. } = event {
-                    api.prevent_close();
-                    let _ = s_clone.hide();
-                }
-            });
             let _ = w.show();
             let _ = w.set_focus();
         }
@@ -401,7 +404,7 @@ fn open_settings_window(app_handle: AppHandle) {
 #[tauri::command]
 fn close_settings_window(app_handle: AppHandle) {
     if let Some(win) = app_handle.get_webview_window("settings") {
-        let _ = win.hide();
+        let _ = win.close();
     }
 }
 
@@ -565,6 +568,25 @@ fn open_share_window(app_handle: AppHandle) {
         let _ = win.unminimize();
         let _ = win.show();
         let _ = win.set_focus();
+    } else {
+        let win_res = tauri::WebviewWindowBuilder::new(
+            &app_handle,
+            "share",
+            tauri::WebviewUrl::App("share.html".into()),
+        )
+        .title("LyricFlow - Share")
+        .inner_size(480.0, 680.0)
+        .min_inner_size(420.0, 560.0)
+        .resizable(true)
+        .decorations(true)
+        .always_on_top(true)
+        .center()
+        .build();
+
+        if let Ok(w) = win_res {
+            let _ = w.show();
+            let _ = w.set_focus();
+        }
     }
 }
 
@@ -851,13 +873,10 @@ pub fn run() {
             set_display_mode
         ])
         .on_window_event(|window, event| {
-            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+            if let tauri::WindowEvent::CloseRequested { .. } = event {
                 if window.label() == "ytmusic" {
                     println!("[Window] ytmusic closed by user -> exiting application as requested.");
                     std::process::exit(0);
-                } else if window.label() == "settings" || window.label() == "share" {
-                    api.prevent_close();
-                    let _ = window.hide();
                 }
             }
         })
@@ -890,26 +909,6 @@ pub fn run() {
                     if let tauri::WindowEvent::CloseRequested { .. } = event {
                         println!("[Window] ytmusic closed by user -> exiting application as requested.");
                         std::process::exit(0);
-                    }
-                });
-            }
-
-            if let Some(settings_win) = app.get_webview_window("settings") {
-                let s_clone = settings_win.clone();
-                settings_win.on_window_event(move |event| {
-                    if let tauri::WindowEvent::CloseRequested { api, .. } = event {
-                        api.prevent_close();
-                        let _ = s_clone.hide();
-                    }
-                });
-            }
-
-            if let Some(share_win) = app.get_webview_window("share") {
-                let s_clone = share_win.clone();
-                share_win.on_window_event(move |event| {
-                    if let tauri::WindowEvent::CloseRequested { api, .. } = event {
-                        api.prevent_close();
-                        let _ = s_clone.hide();
                     }
                 });
             }

@@ -41,50 +41,6 @@
         "decorations": true,
         "alwaysOnTop": false,
         "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36"
-      },
-      {
-        "label": "settings",
-        "title": "LyricFlow - 设置",
-        "url": "settings.html",
-        "width": 760,
-        "height": 620,
-        "minWidth": 640,
-        "minHeight": 500,
-        "center": true,
-        "visible": false,
-        "resizable": true,
-        "decorations": true,
-        "alwaysOnTop": true
-      },
-      {
-        "label": "share",
-        "title": "LyricFlow - 共享副屏",
-        "url": "share.html",
-        "width": 480,
-        "height": 680,
-        "minWidth": 420,
-        "minHeight": 560,
-        "center": true,
-        "visible": false,
-        "resizable": true,
-        "decorations": true,
-        "alwaysOnTop": true
-      },
-      {
-        "label": "launcher",
-        "title": "LyricFlow - 启动中枢",
-        "url": "launcher.html",
-        "width": 680,
-        "height": 440,
-        "minWidth": 620,
-        "minHeight": 400,
-        "center": true,
-        "visible": false,
-        "resizable": false,
-        "decorations": false,
-        "transparent": true,
-        "alwaysOnTop": false,
-        "shadow": true
       }
     ],
     "security": {

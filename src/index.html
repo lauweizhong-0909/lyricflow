@@ -27,14 +27,10 @@
       </div>
     </div>
 
-    <!-- Persona 3 Reload Theme Dynamic Video Background (Official Atlus P3RE) -->
+    <!-- Persona 3 Reload Theme Dynamic Video Background (Official Atlus P3RE, lazy-loaded) -->
     <div id="p3r-decor-container" class="p3r-decor-container" aria-hidden="true">
-      <video id="p3r-video-loop" class="p3r-bg-video loop-video" muted playsinline loop preload="auto">
-        <source src="media/fv_movie2.mp4" type="video/mp4">
-      </video>
-      <video id="p3r-video-intro" class="p3r-bg-video intro-video" muted playsinline preload="auto">
-        <source src="media/fv_movie1.mp4" type="video/mp4">
-      </video>
+      <video id="p3r-video-loop" class="p3r-bg-video loop-video" muted playsinline loop preload="none" data-src="media/fv_movie2.mp4"></video>
+      <video id="p3r-video-intro" class="p3r-bg-video intro-video" muted playsinline preload="none" data-src="media/fv_movie1.mp4"></video>
       <div class="p3r-wallpaper-overlay"></div>
       <div class="p3r-brand-tag">
         <img src="media/P3RE.svg" class="p3r-brand-logo" alt="P3RE" />

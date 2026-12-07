@@ -2483,15 +2483,21 @@ function initOrPlayP3R() {
     }
   } catch (e) {}
 
-  // 2. Play Official P3RE Videos: Intro (fv_movie1) -> Loop (fv_movie2)
+  // 2. Lazy-load and play Official P3RE Videos: Intro (fv_movie1) -> Loop (fv_movie2)
   const videoIntro = document.getElementById('p3r-video-intro');
   const videoLoop = document.getElementById('p3r-video-loop');
 
   if (videoLoop) {
+    if (!videoLoop.getAttribute('src') && videoLoop.dataset.src) {
+      videoLoop.src = videoLoop.dataset.src;
+    }
     videoLoop.play().catch(() => {});
   }
 
   if (videoIntro) {
+    if (!videoIntro.getAttribute('src') && videoIntro.dataset.src) {
+      videoIntro.src = videoIntro.dataset.src;
+    }
     videoIntro.style.display = 'block';
     videoIntro.style.opacity = '1';
     videoIntro.currentTime = 0;
@@ -2501,6 +2507,9 @@ function initOrPlayP3R() {
       videoIntro.style.opacity = '0';
       setTimeout(() => {
         videoIntro.style.display = 'none';
+        videoIntro.pause();
+        videoIntro.removeAttribute('src');
+        videoIntro.load();
       }, 400);
     };
   }
@@ -2512,9 +2521,17 @@ function stopP3R() {
   if (videoIntro) {
     videoIntro.pause();
     videoIntro.style.display = 'none';
+    if (videoIntro.getAttribute('src')) {
+      videoIntro.removeAttribute('src');
+      videoIntro.load();
+    }
   }
   if (videoLoop) {
     videoLoop.pause();
+    if (videoLoop.getAttribute('src')) {
+      videoLoop.removeAttribute('src');
+      videoLoop.load();
+    }
   }
 }
 

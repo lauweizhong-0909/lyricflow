@@ -31,9 +31,11 @@ async fn main() {
 
     let browser_flags = [
         "--remote-debugging-port=9223",
-        "--enable-gpu-rasterization",
-        "--enable-zero-copy",
-        "--ignore-gpu-blocklist",
+        r#"--js-flags="--max-old-space-size=256 --expose-gc""#,
+        "--disk-cache-size=33554432",
+        "--media-cache-size=33554432",
+        "--disable-gpu-shader-disk-cache",
+        "--disable-features=Translate,BackForwardCache,MediaRouter,OptimizationHints",
         "--disable-background-networking",
         "--disable-component-update",
         "--disable-sync",
