@@ -1,7 +1,7 @@
 {
   "name": "lyricflow",
   "version": "0.1.0",
-  "description": "Tauri-based ultralight overlay for YouTube Music lyrics with transparent always-on-top window and click-through support.",
+  "description": "Ultralight desktop lyrics overlay built with Tauri v2 — word-by-word sync, bilingual translations, ambient glow, and Persona-inspired themes.",
   "scripts": {
     "tauri": "tauri",
     "dev": "tauri dev",
