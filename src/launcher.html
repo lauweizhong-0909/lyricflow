@@ -115,6 +115,28 @@
       gap: 6px;
     }
 
+    .lang-toggle {
+      height: 26px;
+      padding: 0 9px;
+      border-radius: 7px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-1);
+      color: var(--text-secondary);
+      font-size: 11px;
+      font-weight: 700;
+      font-family: inherit;
+      letter-spacing: 0.4px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      margin-right: 4px;
+    }
+
+    .lang-toggle:hover {
+      background: var(--surface-hover);
+      color: #fff;
+      border-color: rgba(56, 189, 248, 0.45);
+    }
+
     .win-btn {
       width: 28px;
       height: 28px;
@@ -598,6 +620,7 @@
       </div>
 
       <div class="win-controls">
+        <button id="btn-lang" class="lang-toggle" title="Switch Language / 切换语言">EN</button>
         <button id="btn-min" class="win-btn" title="最小化">
           <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor">
             <path d="M19 13H5v-2h14v2z"/>
@@ -623,23 +646,23 @@
           </div>
           <div class="service-info">
             <div class="service-title-row">
-              <span class="service-title">YouTube Music 独立内嵌窗口</span>
+              <span class="service-title" data-i18n="service_title">YouTube Music 独立内嵌窗口</span>
               <span class="status-pill"><span class="status-dot"></span>READY</span>
             </div>
-            <div class="service-desc">轻量原生内嵌播放器，自动连接逐字歌词、翻译与罗马音，完全脱离外部浏览器</div>
+            <div class="service-desc" data-i18n="service_desc">轻量原生内嵌播放器，自动连接逐字歌词、翻译与罗马音，完全脱离外部浏览器</div>
           </div>
         </div>
         <div class="coming-pills">
-          <span class="soon-chip">Spotify · 敬请期待</span>
-          <span class="soon-chip">Apple Music · 敬请期待</span>
+          <span class="soon-chip" data-i18n="soon_spotify">Spotify · 敬请期待</span>
+          <span class="soon-chip" data-i18n="soon_apple">Apple Music · 敬请期待</span>
         </div>
       </section>
 
       <!-- Visual Theme Selector -->
       <section>
         <div class="section-head">
-          <span class="section-label">悬浮窗视觉主题</span>
-          <span class="section-hint">运行中可按 Ctrl+Alt+P 随时切换</span>
+          <span class="section-label" data-i18n="theme_label">悬浮窗视觉主题</span>
+          <span class="section-hint" data-i18n="theme_hint">运行中可按 Ctrl+Alt+P 随时切换</span>
         </div>
         <div class="theme-grid" id="theme-grid">
           <button type="button" class="theme-card" data-theme="pure">
@@ -651,7 +674,7 @@
               <div class="bar-2"></div>
             </div>
             <div class="theme-meta">
-              <span class="theme-name">纯净歌词</span>
+              <span class="theme-name" data-i18n="theme_pure">纯净歌词</span>
               <span class="theme-sub">Pure Lyrics</span>
             </div>
           </button>
@@ -668,7 +691,7 @@
               </div>
             </div>
             <div class="theme-meta">
-              <span class="theme-name">现代专辑</span>
+              <span class="theme-name" data-i18n="theme_album">现代专辑</span>
               <span class="theme-sub">Album Card</span>
             </div>
           </button>
@@ -682,7 +705,7 @@
               <span class="chip r">ROYAL</span>
             </div>
             <div class="theme-meta">
-              <span class="theme-name">女神异闻录 5</span>
+              <span class="theme-name" data-i18n="theme_p5">女神异闻录 5</span>
               <span class="theme-sub">P5R Cutout</span>
             </div>
           </button>
@@ -696,7 +719,7 @@
               <div class="wave"></div>
             </div>
             <div class="theme-meta">
-              <span class="theme-name">女神异闻录 3</span>
+              <span class="theme-name" data-i18n="theme_p3r">女神异闻录 3</span>
               <span class="theme-sub">P3RE Reload</span>
             </div>
           </button>
@@ -706,11 +729,11 @@
       <!-- Quick Translation & Advanced Settings -->
       <section class="quick-bar">
         <div class="quick-left">
-          <span class="quick-label">双语翻译</span>
+          <span class="quick-label" data-i18n="trans_label">双语翻译</span>
           <div class="segmented" id="trans-segmented">
-            <button type="button" class="seg-btn" data-trans="zh">中文</button>
+            <button type="button" class="seg-btn" data-trans="zh" data-i18n="trans_zh">中文</button>
             <button type="button" class="seg-btn" data-trans="en">English</button>
-            <button type="button" class="seg-btn" data-trans="off">关闭</button>
+            <button type="button" class="seg-btn" data-trans="off" data-i18n="trans_off">关闭</button>
           </div>
         </div>
 
@@ -718,7 +741,7 @@
           <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor">
             <path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.06-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94L14.4 2.81c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41L9.25 5.35C8.66 5.59 8.12 5.92 7.63 6.29L5.24 5.33c-.22-.08-.47 0-.59.22L2.73 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.06.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .43-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.49-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/>
           </svg>
-          <span>高级设置</span>
+          <span data-i18n="btn_settings">高级设置</span>
         </button>
       </section>
     </main>
@@ -730,11 +753,11 @@
           <input type="checkbox" id="chk-show-on-startup" checked />
           <span class="toggle-track"></span>
         </span>
-        <span>每次启动时显示此启动器</span>
+        <span data-i18n="show_on_startup">每次启动时显示此启动器</span>
       </label>
 
       <button id="btn-launch" class="btn-launch">
-        <span>启动进入</span>
+        <span data-i18n="btn_launch">启动进入</span>
         <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
           <path d="M5 13h11.86l-5.43 5.43 1.42 1.42L21.14 12l-8.29-8.29-1.42 1.42L16.86 11H5v2z"/>
         </svg>
@@ -743,10 +766,61 @@
   </div>
 
   <script>
+    const LAUNCHER_I18N = {
+      zh: {
+        page_title: "LyricFlow - 启动中枢",
+        service_title: "YouTube Music 独立内嵌窗口",
+        service_desc: "轻量原生内嵌播放器，自动连接逐字歌词、翻译与罗马音，完全脱离外部浏览器",
+        soon_spotify: "Spotify · 敬请期待",
+        soon_apple: "Apple Music · 敬请期待",
+        theme_label: "悬浮窗视觉主题",
+        theme_hint: "运行中可按 Ctrl+Alt+P 随时切换",
+        theme_pure: "纯净歌词",
+        theme_album: "现代专辑",
+        theme_p5: "女神异闻录 5",
+        theme_p3r: "女神异闻录 3",
+        trans_label: "双语翻译",
+        trans_zh: "中文",
+        trans_off: "关闭",
+        btn_settings: "高级设置",
+        show_on_startup: "每次启动时显示此启动器",
+        btn_launch: "启动进入",
+        btn_launching: "正在启动...",
+        min_title: "最小化",
+        close_title: "关闭",
+        lang_btn: "EN"
+      },
+      en: {
+        page_title: "LyricFlow - Launcher",
+        service_title: "YouTube Music Standalone Player",
+        service_desc: "Lightweight built-in player with word-by-word sync, translations & romaji — no external browser needed",
+        soon_spotify: "Spotify · Soon",
+        soon_apple: "Apple Music · Soon",
+        theme_label: "Overlay Theme",
+        theme_hint: "Press Ctrl+Alt+P anytime to cycle themes",
+        theme_pure: "Pure Lyrics",
+        theme_album: "Album Card",
+        theme_p5: "Persona 5",
+        theme_p3r: "Persona 3",
+        trans_label: "Translation",
+        trans_zh: "Chinese",
+        trans_off: "Off",
+        btn_settings: "Settings",
+        show_on_startup: "Show launcher on startup",
+        btn_launch: "Launch",
+        btn_launching: "Launching...",
+        min_title: "Minimize",
+        close_title: "Close",
+        lang_btn: "中文"
+      }
+    };
+
     const selectedMode = 'standalone';
     localStorage.setItem('launcher-runtime-mode', selectedMode);
     let showOnStartup = localStorage.getItem('launcher-show-on-startup') !== 'false';
+    let currentLang = localStorage.getItem('app-language') || 'zh';
 
+    const btnLang = document.getElementById('btn-lang');
     const btnMin = document.getElementById('btn-min');
     const btnClose = document.getElementById('btn-close');
     const btnLaunch = document.getElementById('btn-launch');
@@ -754,6 +828,28 @@
     const chkShowOnStartup = document.getElementById('chk-show-on-startup');
     const themeCards = document.querySelectorAll('.theme-card');
     const transButtons = document.querySelectorAll('.seg-btn[data-trans]');
+
+    function applyLauncherLanguage(lang) {
+      currentLang = lang === 'en' ? 'en' : 'zh';
+      const dict = LAUNCHER_I18N[currentLang];
+      document.title = dict.page_title;
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (dict[key]) el.textContent = dict[key];
+      });
+      if (btnLang) btnLang.textContent = dict.lang_btn;
+      if (btnMin) btnMin.title = dict.min_title;
+      if (btnClose) btnClose.title = dict.close_title;
+    }
+
+    if (btnLang) {
+      btnLang.addEventListener('click', () => {
+        const nextLang = currentLang === 'zh' ? 'en' : 'zh';
+        localStorage.setItem('app-language', nextLang);
+        localStorage.setItem('lyrics-settings-updated', Date.now().toString());
+        applyLauncherLanguage(nextLang);
+      });
+    }
 
     function tauriInvoke(cmd, args = {}) {
       if (window.__TAURI__ && window.__TAURI__.core && window.__TAURI__.core.invoke) {
@@ -775,6 +871,7 @@
     }
 
     function initUI() {
+      applyLauncherLanguage(localStorage.getItem('app-language') || 'zh');
       chkShowOnStartup.checked = showOnStartup;
 
       const savedTheme = localStorage.getItem('lyrics-display-mode') || 'pure';
@@ -831,8 +928,9 @@
 
     async function triggerLaunch() {
       if (btnLaunch.disabled) return;
+      const dict = LAUNCHER_I18N[currentLang] || LAUNCHER_I18N.zh;
       btnLaunch.disabled = true;
-      btnLaunch.innerHTML = `<span>正在启动...</span>`;
+      btnLaunch.innerHTML = `<span>${dict.btn_launching}</span>`;
       localStorage.setItem('launcher-runtime-mode', selectedMode);
       localStorage.setItem('launcher-show-on-startup', chkShowOnStartup.checked ? 'true' : 'false');
       try {
@@ -843,7 +941,7 @@
       } catch (e) {
         console.error('Launch failed:', e);
         btnLaunch.disabled = false;
-        btnLaunch.innerHTML = `<span>启动进入</span>`;
+        btnLaunch.innerHTML = `<span>${dict.btn_launch}</span>`;
       }
     }
 
@@ -855,7 +953,7 @@
 
     // Keep launcher in sync if settings window updates preferences
     window.addEventListener('storage', (e) => {
-      if (e.key === 'lyrics-settings-updated' || e.key === 'lyrics-display-mode' || e.key === 'show-translation' || e.key === 'lyrics-trans-lang') {
+      if (e.key === 'app-language' || e.key === 'lyrics-settings-updated' || e.key === 'lyrics-display-mode' || e.key === 'show-translation' || e.key === 'lyrics-trans-lang') {
         initUI();
       }
     });
