@@ -4,28 +4,27 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>YouTube Music Lyrics Overlay - 启动中枢</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=Cinzel:wght@600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg-main: #0B0C10;
-      --bg-card: rgba(20, 22, 30, 0.85);
-      --bg-card-hover: rgba(28, 30, 42, 0.95);
-      --bg-card-active: rgba(32, 28, 18, 0.92);
-      --gold-primary: #D4AF37;
-      --gold-light: #F6E27A;
-      --gold-dark: #9A7B20;
-      --gold-gradient: linear-gradient(135deg, #FBF5B7 0%, #D4AF37 45%, #AA771C 100%);
-      --gold-gradient-hover: linear-gradient(135deg, #FFF3C4 0%, #E5C158 50%, #B8860B 100%);
-      --gold-border: rgba(212, 175, 55, 0.28);
-      --gold-border-active: rgba(212, 175, 55, 0.75);
-      --gold-glow: rgba(212, 175, 55, 0.18);
-      --text-main: #F4F5F7;
-      --text-sub: #8E929E;
-      --text-gold: #E5C158;
-      --font-body: 'Montserrat', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      --font-title: 'Cinzel', 'Montserrat', serif;
+      --bg-base: #0c0d12;
+      --surface-1: rgba(255, 255, 255, 0.035);
+      --surface-2: rgba(255, 255, 255, 0.06);
+      --surface-hover: rgba(255, 255, 255, 0.085);
+      --border: rgba(255, 255, 255, 0.085);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --accent: #38bdf8;
+      --accent-2: #818cf8;
+      --accent-glow: rgba(56, 189, 248, 0.25);
+      --ytm-red: #ff2d55;
+      --ready-green: #34d399;
+      --text-primary: #f4f6fb;
+      --text-secondary: #98a2b3;
+      --text-muted: #667085;
+      --radius-xl: 18px;
+      --radius-lg: 13px;
+      --radius-md: 10px;
+      --radius-sm: 8px;
+      --font-sans: "Segoe UI Variable", "Segoe UI", -apple-system, BlinkMacSystemFont, "Microsoft YaHei UI", sans-serif;
     }
 
     * {
@@ -39,553 +38,566 @@
     html, body {
       width: 100%;
       height: 100%;
-      background: transparent !important;
       overflow: hidden;
-      font-family: var(--font-body);
-      color: var(--text-main);
+      background: transparent;
+      font-family: var(--font-sans);
+      color: var(--text-primary);
+      -webkit-font-smoothing: antialiased;
     }
 
-    /* Outer Wrapper with Luxury Rounded Borders & Shadow */
     .launcher-shell {
       width: 100%;
       height: 100%;
-      background: radial-gradient(circle at 10% 10%, rgba(212, 175, 55, 0.08) 0%, transparent 45%),
-                  radial-gradient(circle at 90% 90%, rgba(170, 119, 28, 0.06) 0%, transparent 45%),
-                  linear-gradient(180deg, #12141C 0%, #08090C 100%);
-      border: 1px solid var(--gold-border);
-      border-radius: 18px;
-      box-shadow: 0 16px 48px rgba(0, 0, 0, 0.85), 0 0 32px rgba(212, 175, 55, 0.12);
+      border-radius: var(--radius-xl);
+      background:
+        radial-gradient(ellipse 80% 55% at 12% 0%, rgba(56, 189, 248, 0.14), transparent 60%),
+        radial-gradient(ellipse 65% 50% at 92% 100%, rgba(129, 140, 248, 0.14), transparent 60%),
+        linear-gradient(160deg, #10121a 0%, #0b0c11 100%);
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.08);
       display: flex;
       flex-direction: column;
+      overflow: hidden;
       position: relative;
-      box-sizing: border-box;
-    }
-
-    /* Ambient Corner Light Lines */
-    .launcher-shell::before {
-      content: '';
-      position: absolute;
-      top: 0; left: 10%; right: 10%;
-      height: 1.5px;
-      background: linear-gradient(90deg, transparent, var(--gold-light), transparent);
-      opacity: 0.6;
-      pointer-events: none;
     }
 
     /* ── Header ── */
     .launcher-header {
       height: 52px;
-      padding: 0 18px 0 22px;
+      padding: 0 16px 0 20px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-      background: rgba(12, 14, 20, 0.6);
-      backdrop-filter: blur(10px);
-      border-top-left-radius: 18px;
-      border-top-right-radius: 18px;
-      cursor: default;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
     }
 
-    .brand-group {
+    .brand {
       display: flex;
       align-items: center;
-      gap: 12px;
-      pointer-events: auto;
+      gap: 10px;
     }
 
-    .brand-icon {
+    .brand-logo {
       width: 28px;
       height: 28px;
-      border-radius: 7px;
-      background: var(--gold-gradient);
+      border-radius: 9px;
+      background: linear-gradient(135deg, #38bdf8 0%, #818cf8 100%);
       display: flex;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 2px 10px rgba(212, 175, 55, 0.35);
-      color: #0b0c10;
+      color: #090b10;
+      box-shadow: 0 4px 14px rgba(56, 189, 248, 0.35);
     }
 
-    .brand-icon svg {
-      width: 17px;
-      height: 17px;
-      fill: currentColor;
-    }
-
-    .brand-title {
-      font-family: var(--font-title);
+    .brand-name {
       font-size: 14px;
       font-weight: 700;
-      letter-spacing: 1.5px;
-      background: var(--gold-gradient);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      text-transform: uppercase;
+      letter-spacing: 0.2px;
+      color: var(--text-primary);
     }
 
-    .brand-badge {
+    .brand-pill {
       font-size: 10px;
-      padding: 2px 7px;
-      border-radius: 10px;
-      background: rgba(212, 175, 55, 0.12);
-      border: 1px solid rgba(212, 175, 55, 0.3);
-      color: var(--text-gold);
-      letter-spacing: 0.5px;
       font-weight: 600;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      padding: 2px 8px;
+      border-radius: 999px;
+      color: var(--accent);
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.24);
     }
 
-    .window-controls {
+    .win-controls {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
     }
 
     .win-btn {
-      width: 30px;
-      height: 30px;
+      width: 28px;
+      height: 28px;
       border-radius: 8px;
-      border: 1px solid transparent;
+      border: none;
       background: transparent;
-      color: var(--text-sub);
+      color: var(--text-secondary);
       display: flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      transition: all 0.2s ease;
+      transition: background 0.15s ease, color 0.15s ease;
     }
 
     .win-btn:hover {
-      background: rgba(255, 255, 255, 0.08);
-      color: var(--text-main);
-      border-color: rgba(255, 255, 255, 0.1);
+      background: var(--surface-hover);
+      color: var(--text-primary);
     }
 
     .win-btn.close:hover {
-      background: rgba(235, 64, 52, 0.85);
-      color: #ffffff;
-      border-color: transparent;
+      background: rgba(239, 68, 68, 0.22);
+      color: #fca5a5;
     }
 
-    /* ── Main Content Area ── */
+    /* ── Body ── */
     .launcher-body {
       flex: 1;
-      padding: 18px 24px;
-      overflow-y: auto;
+      padding: 18px 20px 14px;
       display: flex;
       flex-direction: column;
       gap: 16px;
+      overflow-y: auto;
     }
 
-    /* Custom Scrollbar */
-    .launcher-body::-webkit-scrollbar {
-      width: 5px;
-    }
-    .launcher-body::-webkit-scrollbar-thumb {
-      background: rgba(212, 175, 55, 0.25);
-      border-radius: 4px;
-    }
-    .launcher-body::-webkit-scrollbar-thumb:hover {
-      background: rgba(212, 175, 55, 0.45);
-    }
-
-    .section-title {
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 1.2px;
-      color: var(--text-gold);
-      text-transform: uppercase;
+    /* Hero Service Card */
+    .service-banner {
       display: flex;
       align-items: center;
-      gap: 8px;
-      margin-bottom: 8px;
-    }
-
-    .section-title::after {
-      content: '';
-      flex: 1;
-      height: 1px;
-      background: linear-gradient(90deg, rgba(212, 175, 55, 0.25), transparent);
-    }
-
-    /* ── 01. Platform Cards ── */
-    .platform-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 12px;
-    }
-
-    .platform-card {
-      background: var(--bg-card);
-      border: 1px solid var(--gold-border);
-      border-radius: 12px;
-      padding: 14px 12px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      text-align: center;
-      gap: 8px;
-      position: relative;
-      cursor: pointer;
-      transition: all 0.22s cubic-bezier(0.2, 0.9, 0.25, 1);
-      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
-    }
-
-    .platform-card.active {
-      border-color: var(--gold-border-active);
-      background: var(--bg-card-active);
-      box-shadow: 0 0 20px var(--gold-glow), 0 4px 16px rgba(0, 0, 0, 0.5);
-    }
-
-    .platform-card.active::before {
-      content: '';
-      position: absolute;
-      top: -1px; left: 20%; right: 20%;
-      height: 2px;
-      background: var(--gold-gradient);
-      box-shadow: 0 0 8px var(--gold-light);
-    }
-
-    .platform-card.disabled {
-      opacity: 0.48;
-      cursor: not-allowed;
-      filter: grayscale(0.5);
-      border-color: rgba(255, 255, 255, 0.06);
-    }
-
-    .platform-card.disabled:hover {
-      transform: none;
-      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
-    }
-
-    .platform-card:not(.disabled):hover {
-      transform: translateY(-2px);
-      border-color: var(--gold-primary);
-      box-shadow: 0 6px 22px rgba(212, 175, 55, 0.16);
-    }
-
-    .platform-icon-wrap {
-      width: 38px;
-      height: 38px;
-      border-radius: 10px;
-      background: rgba(0, 0, 0, 0.45);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .platform-card.active .platform-icon-wrap {
-      border-color: rgba(212, 175, 55, 0.4);
-      background: rgba(212, 175, 55, 0.1);
-    }
-
-    .platform-name {
-      font-size: 13px;
-      font-weight: 700;
-      color: var(--text-main);
-    }
-
-    .platform-status {
-      font-size: 9.5px;
-      font-weight: 700;
-      letter-spacing: 0.5px;
-      padding: 2px 7px;
-      border-radius: 6px;
-      text-transform: uppercase;
-    }
-
-    .platform-status.ready {
-      background: rgba(46, 204, 113, 0.15);
-      color: #2ECC71;
-      border: 1px solid rgba(46, 204, 113, 0.35);
-    }
-
-    .platform-status.soon {
-      background: rgba(212, 175, 55, 0.08);
-      color: #B5943B;
-      border: 1px solid rgba(212, 175, 55, 0.2);
-    }
-
-    /* ── 02. Runtime Mode Options ── */
-    .mode-group {
-      display: flex;
-      flex-direction: column;
-      gap: 9px;
-    }
-
-    .mode-item {
-      background: var(--bg-card);
-      border: 1px solid var(--gold-border);
-      border-radius: 12px;
-      padding: 12px 16px;
-      display: flex;
-      align-items: center;
+      justify-content: space-between;
       gap: 14px;
-      cursor: pointer;
+      padding: 14px 16px;
+      border-radius: var(--radius-lg);
+      background: linear-gradient(135deg, rgba(255, 45, 85, 0.08) 0%, rgba(255, 255, 255, 0.03) 65%);
+      border: 1px solid rgba(255, 45, 85, 0.24);
       position: relative;
-      transition: all 0.2s ease;
+      overflow: hidden;
     }
 
-    .mode-item:hover {
-      background: var(--bg-card-hover);
-      border-color: rgba(212, 175, 55, 0.45);
+    .service-left {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      min-width: 0;
     }
 
-    .mode-item.active {
-      border-color: var(--gold-border-active);
-      background: var(--bg-card-active);
-      box-shadow: 0 0 16px rgba(212, 175, 55, 0.14);
-    }
-
-    .mode-radio {
-      width: 18px;
-      height: 18px;
-      border-radius: 50%;
-      border: 1.5px solid rgba(212, 175, 55, 0.4);
+    .ytm-badge {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #ff2d55 0%, #e11d48 100%);
       display: flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
-      transition: all 0.2s ease;
+      box-shadow: 0 6px 18px rgba(255, 45, 85, 0.35);
     }
 
-    .mode-item.active .mode-radio {
-      border-color: var(--gold-light);
-      background: rgba(212, 175, 55, 0.15);
-    }
-
-    .mode-radio::after {
-      content: '';
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--gold-gradient);
-      transform: scale(0);
-      transition: transform 0.2s cubic-bezier(0.2, 0.9, 0.25, 1);
-    }
-
-    .mode-item.active .mode-radio::after {
-      transform: scale(1);
-    }
-
-    .mode-content {
-      flex: 1;
+    .service-info {
       display: flex;
       flex-direction: column;
-      gap: 2px;
+      gap: 3px;
+      min-width: 0;
     }
 
-    .mode-header {
+    .service-title-row {
       display: flex;
       align-items: center;
       gap: 8px;
     }
 
-    .mode-title {
-      font-size: 13.5px;
+    .service-title {
+      font-size: 15px;
       font-weight: 700;
-      color: var(--text-main);
+      color: #fff;
     }
 
-    .mode-tag {
-      font-size: 9.5px;
-      padding: 1px 6px;
-      border-radius: 4px;
-      background: var(--gold-gradient);
-      color: #0b0c10;
-      font-weight: 700;
-      letter-spacing: 0.4px;
-    }
-
-    .mode-desc {
-      font-size: 11.5px;
-      color: var(--text-sub);
-      line-height: 1.4;
-    }
-
-    /* ── 03. Quick Prefs (Horizontal row) ── */
-    .quick-prefs-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr auto;
-      gap: 10px;
+    .status-pill {
+      display: inline-flex;
       align-items: center;
+      gap: 5px;
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--ready-green);
+      background: rgba(52, 211, 153, 0.12);
+      border: 1px solid rgba(52, 211, 153, 0.28);
+      padding: 2px 8px;
+      border-radius: 999px;
     }
 
-    .pref-box {
-      background: var(--bg-card);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      border-radius: 10px;
-      padding: 8px 12px;
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--ready-green);
+      box-shadow: 0 0 8px var(--ready-green);
+    }
+
+    .service-desc {
+      font-size: 12px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .coming-pills {
       display: flex;
       flex-direction: column;
+      align-items: flex-end;
       gap: 4px;
+      flex-shrink: 0;
     }
 
-    .pref-label {
-      font-size: 10.5px;
-      color: var(--text-sub);
-      font-weight: 600;
-    }
-
-    .pref-select {
-      background: rgba(0, 0, 0, 0.5);
-      border: 1px solid rgba(212, 175, 55, 0.25);
-      color: var(--text-main);
-      font-family: inherit;
-      font-size: 12px;
-      padding: 4px 6px;
+    .soon-chip {
+      font-size: 10px;
+      color: var(--text-muted);
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      padding: 2px 7px;
       border-radius: 6px;
-      outline: none;
-      cursor: pointer;
-    }
-    .pref-select:focus {
-      border-color: var(--gold-primary);
+      letter-spacing: 0.2px;
     }
 
-    .btn-advanced-settings {
-      height: 48px;
-      padding: 0 14px;
-      border-radius: 10px;
-      background: var(--bg-card);
-      border: 1px solid var(--gold-border);
-      color: var(--text-gold);
-      font-size: 12px;
-      font-weight: 600;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      cursor: pointer;
-      transition: all 0.2s ease;
-      white-space: nowrap;
-    }
-
-    .btn-advanced-settings:hover {
-      background: var(--bg-card-hover);
-      border-color: var(--gold-primary);
-      box-shadow: 0 0 12px rgba(212, 175, 55, 0.15);
-    }
-
-    /* ── Footer ── */
-    .launcher-footer {
-      height: 64px;
-      padding: 0 24px;
-      background: rgba(12, 14, 20, 0.85);
-      border-top: 1px solid rgba(255, 255, 255, 0.06);
-      border-bottom-left-radius: 18px;
-      border-bottom-right-radius: 18px;
+    /* Section Header */
+    .section-head {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      backdrop-filter: blur(12px);
+      margin-bottom: 9px;
     }
 
-    .checkbox-container {
+    .section-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+    }
+
+    .section-hint {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    /* Visual Theme Picker */
+    .theme-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+
+    .theme-card {
+      position: relative;
       display: flex;
-      align-items: center;
+      flex-direction: column;
       gap: 8px;
+      padding: 9px;
+      border-radius: var(--radius-md);
+      background: var(--surface-1);
+      border: 1px solid var(--border);
       cursor: pointer;
-      font-size: 12px;
-      color: var(--text-sub);
-      font-weight: 500;
+      transition: all 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
+      text-align: left;
+      color: inherit;
+      font-family: inherit;
     }
 
-    .checkbox-container input {
-      display: none;
+    .theme-card:hover {
+      background: var(--surface-2);
+      border-color: var(--border-strong);
+      transform: translateY(-2px);
     }
 
-    .custom-checkbox {
-      width: 17px;
-      height: 17px;
-      border-radius: 4px;
-      border: 1.5px solid rgba(212, 175, 55, 0.4);
-      background: rgba(0, 0, 0, 0.4);
+    .theme-card.active {
+      background: rgba(56, 189, 248, 0.1);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.35), 0 8px 20px rgba(0, 0, 0, 0.35);
+    }
+
+    .theme-preview {
+      height: 50px;
+      border-radius: 7px;
+      position: relative;
+      overflow: hidden;
       display: flex;
       align-items: center;
       justify-content: center;
-      transition: all 0.2s ease;
+      border: 1px solid rgba(255, 255, 255, 0.08);
     }
 
-    .checkbox-container input:checked + .custom-checkbox {
-      background: var(--gold-gradient);
-      border-color: var(--gold-light);
-      box-shadow: 0 0 8px rgba(212, 175, 55, 0.4);
+    .preview-pure {
+      background: radial-gradient(circle at 50% 50%, rgba(56, 189, 248, 0.25), #0e1017 75%);
+      flex-direction: column;
+      gap: 4px;
+    }
+    .preview-pure .bar-1 { width: 54%; height: 5px; border-radius: 3px; background: #fff; box-shadow: 0 0 8px #38bdf8; }
+    .preview-pure .bar-2 { width: 34%; height: 3px; border-radius: 2px; background: rgba(255,255,255,0.4); }
+
+    .preview-album {
+      background: linear-gradient(135deg, #1d2438 0%, #121521 100%);
+      padding: 0 8px;
+      gap: 7px;
+      justify-content: flex-start;
+    }
+    .preview-album .art { width: 26px; height: 26px; border-radius: 5px; background: linear-gradient(135deg, #f472b6, #818cf8); flex-shrink: 0; }
+    .preview-album .lines { display: flex; flex-direction: column; gap: 4px; flex: 1; }
+    .preview-album .l1 { width: 82%; height: 4px; border-radius: 2px; background: #fff; }
+    .preview-album .l2 { width: 55%; height: 3px; border-radius: 2px; background: rgba(255,255,255,0.4); }
+
+    .preview-p5 {
+      background: linear-gradient(135deg, #1a060a 0%, #0b0b0d 60%, rgba(230, 0, 18, 0.45) 100%);
+      gap: 3px;
+    }
+    .preview-p5 .chip {
+      font-size: 9px;
+      font-weight: 900;
+      padding: 2px 4px;
+      transform: skewX(-10deg) rotate(-4deg);
+    }
+    .preview-p5 .chip.w { background: #fff; color: #000; }
+    .preview-p5 .chip.r { background: #e60012; color: #fff; transform: skewX(-10deg) rotate(3deg); }
+
+    .preview-p3r {
+      background: linear-gradient(135deg, #041d3d 0%, #0284c7 65%, #38bdf8 100%);
+      flex-direction: column;
+      gap: 3px;
+    }
+    .preview-p3r .moon { width: 16px; height: 16px; border-radius: 50%; background: rgba(224, 242, 254, 0.9); box-shadow: 0 0 12px #38bdf8; }
+    .preview-p3r .wave { width: 70%; height: 3px; border-radius: 2px; background: rgba(255,255,255,0.75); }
+
+    .theme-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
     }
 
-    .custom-checkbox svg {
-      width: 12px;
-      height: 12px;
-      fill: #0b0c10;
+    .theme-name {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .theme-sub {
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+
+    .theme-check {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #081018;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       opacity: 0;
-      transform: scale(0.6);
-      transition: all 0.15s ease;
+      transform: scale(0.7);
+      transition: all 0.16s ease;
     }
 
-    .checkbox-container input:checked + .custom-checkbox svg {
+    .theme-card.active .theme-check {
       opacity: 1;
       transform: scale(1);
     }
 
-    .checkbox-container:hover .custom-checkbox {
-      border-color: var(--gold-primary);
-    }
-
-    /* Primary Gold Launch Button */
-    .btn-launch {
-      padding: 10px 28px;
-      border-radius: 10px;
-      border: none;
-      background: var(--gold-gradient);
-      color: #0c0d12;
-      font-family: var(--font-body);
-      font-size: 13.5px;
-      font-weight: 800;
-      letter-spacing: 0.8px;
+    /* Quick Bar (Translation + Settings) */
+    .quick-bar {
       display: flex;
       align-items: center;
-      gap: 8px;
-      cursor: pointer;
-      box-shadow: 0 4px 18px rgba(212, 175, 55, 0.35);
-      transition: all 0.25s cubic-bezier(0.2, 0.9, 0.25, 1);
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 14px;
+      border-radius: var(--radius-md);
+      background: var(--surface-1);
+      border: 1px solid var(--border);
     }
 
-    .btn-launch svg {
-      width: 15px;
-      height: 15px;
-      fill: currentColor;
-      transition: transform 0.2s ease;
+    .quick-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .quick-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .segmented {
+      display: inline-flex;
+      padding: 3px;
+      border-radius: 9px;
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      gap: 2px;
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 600;
+      font-family: inherit;
+      padding: 5px 12px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .seg-btn:hover {
+      color: var(--text-primary);
+    }
+
+    .seg-btn.active {
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+    }
+
+    .btn-settings {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 13px;
+      border-radius: 9px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-2);
+      color: var(--text-primary);
+      font-size: 12px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn-settings:hover {
+      background: var(--surface-hover);
+      border-color: rgba(56, 189, 248, 0.45);
+      color: #fff;
+    }
+
+    /* ── Footer ── */
+    .launcher-footer {
+      height: 62px;
+      padding: 0 20px;
+      border-top: 1px solid var(--border);
+      background: rgba(0, 0, 0, 0.22);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+
+    .startup-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+    }
+
+    .startup-toggle:hover {
+      color: var(--text-primary);
+    }
+
+    .toggle-switch {
+      position: relative;
+      width: 36px;
+      height: 20px;
+      flex-shrink: 0;
+    }
+
+    .toggle-switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .toggle-track {
+      position: absolute;
+      inset: 0;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      transition: all 0.2s ease;
+    }
+
+    .toggle-track::after {
+      content: "";
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      left: 2px;
+      top: 2px;
+      background: #fff;
+      transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    .toggle-switch input:checked + .toggle-track {
+      background: linear-gradient(135deg, #38bdf8, #818cf8);
+      border-color: transparent;
+    }
+
+    .toggle-switch input:checked + .toggle-track::after {
+      transform: translateX(16px);
+    }
+
+    .btn-launch {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 24px;
+      border-radius: 11px;
+      border: none;
+      background: linear-gradient(135deg, #38bdf8 0%, #6366f1 100%);
+      color: #ffffff;
+      font-size: 13.5px;
+      font-weight: 700;
+      font-family: inherit;
+      letter-spacing: 0.3px;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(56, 189, 248, 0.32);
+      transition: all 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
     }
 
     .btn-launch:hover {
-      background: var(--gold-gradient-hover);
-      box-shadow: 0 6px 26px rgba(212, 175, 55, 0.55);
-      transform: translateY(-1.5px);
+      transform: translateY(-1px);
+      box-shadow: 0 8px 26px rgba(56, 189, 248, 0.45);
+      filter: brightness(1.06);
+    }
+
+    .btn-launch:active {
+      transform: translateY(0.5px);
+    }
+
+    .btn-launch:disabled {
+      opacity: 0.65;
+      cursor: default;
+      transform: none;
+    }
+
+    .btn-launch svg {
+      transition: transform 0.18s ease;
     }
 
     .btn-launch:hover svg {
       transform: translateX(2px);
     }
-
-    .btn-launch:active {
-      transform: translateY(0.5px);
-      box-shadow: 0 2px 10px rgba(212, 175, 55, 0.3);
-    }
   </style>
 </head>
 <body>
   <div class="launcher-shell">
-    <!-- Header with Tauri Drag Region -->
+    <!-- Titlebar -->
     <header class="launcher-header" data-tauri-drag-region>
-      <div class="brand-group" data-tauri-drag-region>
-        <div class="brand-icon">
-          <!-- Music note with star accent -->
-          <svg viewBox="0 0 24 24">
+      <div class="brand" data-tauri-drag-region>
+        <div class="brand-logo">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
             <path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/>
           </svg>
         </div>
-        <div class="brand-title" data-tauri-drag-region>YTM OVERLAY</div>
-        <div class="brand-badge">CONTROL HUB</div>
+        <span class="brand-name" data-tauri-drag-region>YTM Lyrics Overlay</span>
+        <span class="brand-pill">Standalone</span>
       </div>
-      <div class="window-controls">
+
+      <div class="win-controls">
         <button id="btn-min" class="win-btn" title="最小化">
           <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor">
             <path d="M19 13H5v-2h14v2z"/>
@@ -599,142 +611,131 @@
       </div>
     </header>
 
-    <!-- Body Container -->
+    <!-- Main Content -->
     <main class="launcher-body">
-      <!-- 01. Platform Selection -->
-      <section>
-        <div class="section-title">01 / MUSIC PLATFORM (选择音乐服务)</div>
-        <div class="platform-grid">
-          <!-- YouTube Music (Active) -->
-          <div class="platform-card active" data-platform="ytmusic">
-            <div class="platform-icon-wrap">
-              <!-- YTM Triangle in Circle Logo -->
-              <svg viewBox="0 0 24 24" width="22" height="22" fill="#FF0000">
-                <circle cx="12" cy="12" r="10" stroke="#FF0000" stroke-width="1.8" fill="none"/>
-                <polygon points="10,8 16,12 10,16" fill="#D4AF37"/>
-              </svg>
-            </div>
-            <div class="platform-name">YouTube Music</div>
-            <div class="platform-status ready">● READY 可用</div>
-          </div>
-
-          <!-- Spotify (Coming Soon) -->
-          <div class="platform-card disabled" data-platform="spotify" title="即将推出">
-            <div class="platform-icon-wrap">
-              <!-- Spotify Waves Logo -->
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="#1DB954">
-                <path d="M12 2C6.477 2 2 6.477 2 12c0 5.524 4.477 10 10 10s10-4.476 10-10c0-5.523-4.477-10-10-10zm4.586 14.424a.625.625 0 01-.86.208c-2.355-1.439-5.32-1.765-8.814-.967a.625.625 0 11-.28-1.22c3.824-.875 7.104-.509 9.746 1.119a.625.625 0 01.208.86zm1.226-2.723a.782.782 0 01-1.076.257c-2.697-1.657-6.808-2.136-9.998-1.168a.782.782 0 11-.453-1.498c3.642-1.106 8.188-.574 11.27 1.333a.782.782 0 01.257 1.076zm.106-2.833C14.686 9.07 9.356 8.892 6.262 9.832a.937.937 0 11-.546-1.794c3.553-1.078 9.444-.87 13.16 1.336a.938.938 0 01-1.002 1.583z"/>
-              </svg>
-            </div>
-            <div class="platform-name">Spotify</div>
-            <div class="platform-status soon">🔒 COMING SOON</div>
-          </div>
-
-          <!-- Apple Music (Coming Soon) -->
-          <div class="platform-card disabled" data-platform="applemusic" title="即将推出">
-            <div class="platform-icon-wrap">
-              <!-- Apple Music Double Note Logo -->
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="#FC3C44">
-                <path d="M18.8 4c-.2-.1-.5-.1-.8.1l-8 4c-.3.1-.5.4-.5.7v8.5c-.7-.4-1.6-.6-2.5-.6-2.2 0-4 1.8-4 4s1.8 4 4 4 4-1.8 4-4V11.8l7-3.5v6c-.7-.4-1.6-.6-2.5-.6-2.2 0-4 1.8-4 4s1.8 4 4 4 4-1.8 4-4V4.7c0-.4-.3-.6-.7-.7z"/>
-              </svg>
-            </div>
-            <div class="platform-name">Apple Music</div>
-            <div class="platform-status soon">🔒 COMING SOON</div>
-          </div>
-        </div>
-      </section>
-
-      <!-- 02. Runtime Integration Mode -->
-      <section>
-        <div class="section-title">02 / RUNTIME INTEGRATION MODE (运行模式)</div>
-        <div class="mode-group" id="mode-group">
-          <!-- Dynamic (Recommended) -->
-          <div class="mode-item active" data-mode="dynamic">
-            <div class="mode-radio"></div>
-            <div class="mode-content">
-              <div class="mode-header">
-                <div class="mode-title">⚡ 智能动态自适应 (Dynamic)</div>
-                <div class="mode-tag">RECOMMENDED 推荐</div>
-              </div>
-              <div class="mode-desc">后台若有 Chrome 自动静默恢复连接；未检测到则秒启内置独立播放器，免去手动选择。</div>
-            </div>
-          </div>
-
-          <!-- External Chrome -->
-          <div class="mode-item" data-mode="chrome">
-            <div class="mode-radio"></div>
-            <div class="mode-content">
-              <div class="mode-header">
-                <div class="mode-title">🌐 永远使用外部 Chrome (External Browser)</div>
-              </div>
-              <div class="mode-desc">自动清除崩溃标记静默恢复上次所有标签页，连接 9222 调试端口，不开启内置独立窗口。</div>
-            </div>
-          </div>
-
-          <!-- Standalone Window -->
-          <div class="mode-item" data-mode="standalone">
-            <div class="mode-radio"></div>
-            <div class="mode-content">
-              <div class="mode-header">
-                <div class="mode-title">🪟 永远使用独立内嵌窗口 (Standalone App)</div>
-              </div>
-              <div class="mode-desc">启动独立的轻量 YouTube Music 窗口，纯粹原生体验，完全脱离外部 Chrome 浏览器。</div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- 03. Quick Configuration -->
-      <section>
-        <div class="section-title">03 / QUICK PREFERENCES (偏好预设)</div>
-        <div class="quick-prefs-row">
-          <!-- Overlay Theme -->
-          <div class="pref-box">
-            <div class="pref-label">悬浮窗初始主题</div>
-            <select class="pref-select" id="pref-theme">
-              <option value="pure">纯净歌词 (Pure Lyrics)</option>
-              <option value="album">现代卡片 (Album Card)</option>
-              <option value="p5">女神异闻录5 (P5R 剪纸)</option>
-              <option value="p3r">女神异闻录3 (P3RE 动态视频)</option>
-            </select>
-          </div>
-
-          <!-- Translation -->
-          <div class="pref-box">
-            <div class="pref-label">双语翻译目标</div>
-            <select class="pref-select" id="pref-trans">
-              <option value="zh">译为中文 (Chinese)</option>
-              <option value="en">译为英文 (English)</option>
-              <option value="off">关闭双语翻译 (Off)</option>
-            </select>
-          </div>
-
-          <!-- Advanced Settings Button -->
-          <button id="btn-open-settings" class="btn-advanced-settings" title="配置 API Key、快捷键、歌词源">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
-              <path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.06-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94L14.4 2.81c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41L9.25 5.35C8.66 5.59 8.12 5.92 7.63 6.29L5.24 5.33c-.22-.08-.47 0-.59.22L2.73 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.06.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .43-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.49-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/>
+      <!-- Standalone Service Banner -->
+      <section class="service-banner">
+        <div class="service-left">
+          <div class="ytm-badge">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="#ffffff">
+              <polygon points="9.5,7.5 17,12 9.5,16.5"/>
             </svg>
-            高级设置...
+          </div>
+          <div class="service-info">
+            <div class="service-title-row">
+              <span class="service-title">YouTube Music 独立内嵌窗口</span>
+              <span class="status-pill"><span class="status-dot"></span>READY</span>
+            </div>
+            <div class="service-desc">轻量原生内嵌播放器，自动连接逐字歌词、翻译与罗马音，完全脱离外部浏览器</div>
+          </div>
+        </div>
+        <div class="coming-pills">
+          <span class="soon-chip">Spotify · 敬请期待</span>
+          <span class="soon-chip">Apple Music · 敬请期待</span>
+        </div>
+      </section>
+
+      <!-- Visual Theme Selector -->
+      <section>
+        <div class="section-head">
+          <span class="section-label">悬浮窗视觉主题</span>
+          <span class="section-hint">运行中可按 Ctrl+Alt+P 随时切换</span>
+        </div>
+        <div class="theme-grid" id="theme-grid">
+          <button type="button" class="theme-card" data-theme="pure">
+            <span class="theme-check">
+              <svg viewBox="0 0 24 24" width="10" height="10" fill="currentColor"><path d="M9 16.2L4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4L9 16.2z"/></svg>
+            </span>
+            <div class="theme-preview preview-pure">
+              <div class="bar-1"></div>
+              <div class="bar-2"></div>
+            </div>
+            <div class="theme-meta">
+              <span class="theme-name">纯净歌词</span>
+              <span class="theme-sub">Pure Lyrics</span>
+            </div>
+          </button>
+
+          <button type="button" class="theme-card" data-theme="album">
+            <span class="theme-check">
+              <svg viewBox="0 0 24 24" width="10" height="10" fill="currentColor"><path d="M9 16.2L4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4L9 16.2z"/></svg>
+            </span>
+            <div class="theme-preview preview-album">
+              <div class="art"></div>
+              <div class="lines">
+                <div class="l1"></div>
+                <div class="l2"></div>
+              </div>
+            </div>
+            <div class="theme-meta">
+              <span class="theme-name">现代专辑</span>
+              <span class="theme-sub">Album Card</span>
+            </div>
+          </button>
+
+          <button type="button" class="theme-card" data-theme="p5">
+            <span class="theme-check">
+              <svg viewBox="0 0 24 24" width="10" height="10" fill="currentColor"><path d="M9 16.2L4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4L9 16.2z"/></svg>
+            </span>
+            <div class="theme-preview preview-p5">
+              <span class="chip w">P5</span>
+              <span class="chip r">ROYAL</span>
+            </div>
+            <div class="theme-meta">
+              <span class="theme-name">女神异闻录 5</span>
+              <span class="theme-sub">P5R Cutout</span>
+            </div>
+          </button>
+
+          <button type="button" class="theme-card" data-theme="p3r">
+            <span class="theme-check">
+              <svg viewBox="0 0 24 24" width="10" height="10" fill="currentColor"><path d="M9 16.2L4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4L9 16.2z"/></svg>
+            </span>
+            <div class="theme-preview preview-p3r">
+              <div class="moon"></div>
+              <div class="wave"></div>
+            </div>
+            <div class="theme-meta">
+              <span class="theme-name">女神异闻录 3</span>
+              <span class="theme-sub">P3RE Reload</span>
+            </div>
           </button>
         </div>
       </section>
+
+      <!-- Quick Translation & Advanced Settings -->
+      <section class="quick-bar">
+        <div class="quick-left">
+          <span class="quick-label">双语翻译</span>
+          <div class="segmented" id="trans-segmented">
+            <button type="button" class="seg-btn" data-trans="zh">中文</button>
+            <button type="button" class="seg-btn" data-trans="en">English</button>
+            <button type="button" class="seg-btn" data-trans="off">关闭</button>
+          </div>
+        </div>
+
+        <button id="btn-open-settings" class="btn-settings" title="打开完整系统设置">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor">
+            <path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.06-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94L14.4 2.81c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41L9.25 5.35C8.66 5.59 8.12 5.92 7.63 6.29L5.24 5.33c-.22-.08-.47 0-.59.22L2.73 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.06.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .43-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.49-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/>
+          </svg>
+          <span>高级设置</span>
+        </button>
+      </section>
     </main>
 
-    <!-- Footer Controls -->
+    <!-- Footer -->
     <footer class="launcher-footer">
-      <label class="checkbox-container">
-        <input type="checkbox" id="chk-show-on-startup" checked />
-        <div class="custom-checkbox">
-          <svg viewBox="0 0 24 24">
-            <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>
-          </svg>
-        </div>
-        <span>每次启动时显示此启动器 (Always show on startup)</span>
+      <label class="startup-toggle">
+        <span class="toggle-switch">
+          <input type="checkbox" id="chk-show-on-startup" checked />
+          <span class="toggle-track"></span>
+        </span>
+        <span>每次启动时显示此启动器</span>
       </label>
 
       <button id="btn-launch" class="btn-launch">
         <span>启动进入</span>
-        <svg viewBox="0 0 24 24">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
           <path d="M5 13h11.86l-5.43 5.43 1.42 1.42L21.14 12l-8.29-8.29-1.42 1.42L16.86 11H5v2z"/>
         </svg>
       </button>
@@ -742,21 +743,18 @@
   </div>
 
   <script>
-    // State management
-    let selectedPlatform = localStorage.getItem('launcher-platform') || 'ytmusic';
-    let selectedMode = localStorage.getItem('launcher-runtime-mode') || 'dynamic';
+    const selectedMode = 'standalone';
+    localStorage.setItem('launcher-runtime-mode', selectedMode);
     let showOnStartup = localStorage.getItem('launcher-show-on-startup') !== 'false';
 
-    // Window control buttons
     const btnMin = document.getElementById('btn-min');
     const btnClose = document.getElementById('btn-close');
     const btnLaunch = document.getElementById('btn-launch');
     const btnOpenSettings = document.getElementById('btn-open-settings');
     const chkShowOnStartup = document.getElementById('chk-show-on-startup');
-    const prefTheme = document.getElementById('pref-theme');
-    const prefTrans = document.getElementById('pref-trans');
+    const themeCards = document.querySelectorAll('.theme-card');
+    const transButtons = document.querySelectorAll('.seg-btn[data-trans]');
 
-    // Tauri Invoke Helper
     function tauriInvoke(cmd, args = {}) {
       if (window.__TAURI__ && window.__TAURI__.core && window.__TAURI__.core.invoke) {
         return window.__TAURI__.core.invoke(cmd, args);
@@ -764,75 +762,66 @@
       return Promise.resolve();
     }
 
-    // Initialize UI from saved preferences
-    function initUI() {
-      // Restore Mode
-      document.querySelectorAll('.mode-item').forEach(item => {
-        const isMatch = item.getAttribute('data-mode') === selectedMode;
-        item.classList.toggle('active', isMatch);
+    function setActiveThemeUI(theme) {
+      themeCards.forEach(card => {
+        card.classList.toggle('active', card.getAttribute('data-theme') === theme);
       });
+    }
 
-      // Restore Checkbox
+    function setActiveTransUI(val) {
+      transButtons.forEach(btn => {
+        btn.classList.toggle('active', btn.getAttribute('data-trans') === val);
+      });
+    }
+
+    function initUI() {
       chkShowOnStartup.checked = showOnStartup;
 
-      // Restore Quick Prefs
       const savedTheme = localStorage.getItem('lyrics-display-mode') || 'pure';
-      if (prefTheme) prefTheme.value = savedTheme;
+      setActiveThemeUI(savedTheme);
 
-      const transLang = localStorage.getItem('lyrics-translation-lang') || 'zh';
-      const transEnabled = localStorage.getItem('lyrics-translation-enabled') !== 'false';
-      if (prefTrans) {
-        prefTrans.value = transEnabled ? transLang : 'off';
-      }
+      const transEnabled = localStorage.getItem('show-translation') !== 'false' &&
+                           localStorage.getItem('lyrics-translation-enabled') !== 'false';
+      const transLang = localStorage.getItem('lyrics-trans-lang') ||
+                        localStorage.getItem('lyrics-translation-lang') || 'zh';
+      setActiveTransUI(transEnabled ? transLang : 'off');
     }
 
-    // Mode item click handler
-    document.querySelectorAll('.mode-item').forEach(item => {
-      item.addEventListener('click', () => {
-        document.querySelectorAll('.mode-item').forEach(el => el.classList.remove('active'));
-        item.classList.add('active');
-        selectedMode = item.getAttribute('data-mode');
-        localStorage.setItem('launcher-runtime-mode', selectedMode);
+    themeCards.forEach(card => {
+      card.addEventListener('click', () => {
+        const theme = card.getAttribute('data-theme');
+        setActiveThemeUI(theme);
+        localStorage.setItem('lyrics-display-mode', theme);
+        localStorage.setItem('lyrics-mini-player', (theme === 'album' || theme === 'p5' || theme === 'p3r') ? 'true' : 'false');
+        localStorage.setItem('lyrics-settings-updated', Date.now().toString());
+        tauriInvoke('set_display_mode', { mode: theme });
       });
     });
 
-    // Window controls
-    if (btnMin) {
-      btnMin.addEventListener('click', () => {
-        tauriInvoke('minimize_launcher_window');
-      });
-    }
-
-    if (btnClose) {
-      btnClose.addEventListener('click', () => {
-        tauriInvoke('close_launcher_window');
-      });
-    }
-
-    if (btnOpenSettings) {
-      btnOpenSettings.addEventListener('click', () => {
-        tauriInvoke('open_settings_window');
-      });
-    }
-
-    // Save Quick Preferences on change
-    prefTheme.addEventListener('change', () => {
-      localStorage.setItem('lyrics-display-mode', prefTheme.value);
-      tauriInvoke('set_display_mode', { mode: prefTheme.value });
-    });
-
-    prefTrans.addEventListener('change', () => {
-      if (prefTrans.value === 'off') {
-        localStorage.setItem('lyrics-translation-enabled', 'false');
-      } else {
-        localStorage.setItem('lyrics-translation-enabled', 'true');
-        localStorage.setItem('lyrics-translation-lang', prefTrans.value);
-      }
-      tauriInvoke('sync_translation_settings', {
-        enabled: prefTrans.value !== 'off',
-        lang: prefTrans.value === 'off' ? 'zh' : prefTrans.value
+    transButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const val = btn.getAttribute('data-trans');
+        setActiveTransUI(val);
+        if (val === 'off') {
+          localStorage.setItem('show-translation', 'false');
+          localStorage.setItem('lyrics-translation-enabled', 'false');
+        } else {
+          localStorage.setItem('show-translation', 'true');
+          localStorage.setItem('lyrics-translation-enabled', 'true');
+          localStorage.setItem('lyrics-trans-lang', val);
+          localStorage.setItem('lyrics-translation-lang', val);
+        }
+        localStorage.setItem('lyrics-settings-updated', Date.now().toString());
+        tauriInvoke('sync_translation_settings', {
+          enabled: val !== 'off',
+          lang: val === 'off' ? 'zh' : val
+        });
       });
     });
+
+    if (btnMin) btnMin.addEventListener('click', () => tauriInvoke('minimize_launcher_window'));
+    if (btnClose) btnClose.addEventListener('click', () => tauriInvoke('close_launcher_window'));
+    if (btnOpenSettings) btnOpenSettings.addEventListener('click', () => tauriInvoke('open_settings_window'));
 
     chkShowOnStartup.addEventListener('change', () => {
       showOnStartup = chkShowOnStartup.checked;
@@ -840,16 +829,12 @@
       tauriInvoke('set_launcher_show_on_startup', { show: showOnStartup });
     });
 
-    // Launch button click: save, trigger launch, and close/destroy launcher!
-    btnLaunch.addEventListener('click', async () => {
+    async function triggerLaunch() {
+      if (btnLaunch.disabled) return;
       btnLaunch.disabled = true;
-      btnLaunch.style.opacity = '0.7';
-      btnLaunch.innerHTML = `<span>启动中...</span>`;
-
-      // Persist state
+      btnLaunch.innerHTML = `<span>正在启动...</span>`;
       localStorage.setItem('launcher-runtime-mode', selectedMode);
       localStorage.setItem('launcher-show-on-startup', chkShowOnStartup.checked ? 'true' : 'false');
-
       try {
         await tauriInvoke('launch_app_with_mode', {
           mode: selectedMode,
@@ -857,6 +842,21 @@
         });
       } catch (e) {
         console.error('Launch failed:', e);
+        btnLaunch.disabled = false;
+        btnLaunch.innerHTML = `<span>启动进入</span>`;
+      }
+    }
+
+    btnLaunch.addEventListener('click', triggerLaunch);
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') triggerLaunch();
+      if (e.key === 'Escape') tauriInvoke('close_launcher_window');
+    });
+
+    // Keep launcher in sync if settings window updates preferences
+    window.addEventListener('storage', (e) => {
+      if (e.key === 'lyrics-settings-updated' || e.key === 'lyrics-display-mode' || e.key === 'show-translation' || e.key === 'lyrics-trans-lang') {
+        initUI();
       }
     });
 

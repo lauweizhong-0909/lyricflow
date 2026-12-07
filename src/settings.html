@@ -6,17 +6,26 @@
   <title id="page-title">歌词悬浮窗 - 设置</title>
   <style>
     :root {
-      --bg-dark: #121318;
-      --card-bg: rgba(255, 255, 255, 0.05);
-      --card-border: rgba(255, 255, 255, 0.1);
-      --accent: #00f2fe;
-      --accent-gradient: linear-gradient(135deg, #00f2fe 0%, #4facfe 100%);
-      --accent-hover: #4facfe;
-      --text-main: #f0f3f6;
-      --text-sub: #9aa2b1;
+      --bg-base: #0c0d12;
+      --sidebar-bg: rgba(14, 16, 23, 0.92);
+      --surface-1: rgba(255, 255, 255, 0.035);
+      --surface-2: rgba(255, 255, 255, 0.06);
+      --surface-hover: rgba(255, 255, 255, 0.09);
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --accent: #38bdf8;
+      --accent-2: #818cf8;
+      --accent-grad: linear-gradient(135deg, #38bdf8 0%, #6366f1 100%);
+      --danger: #f87171;
+      --success: #34d399;
+      --text-primary: #f4f6fb;
+      --text-secondary: #98a2b3;
+      --text-muted: #667085;
       --input-bg: rgba(0, 0, 0, 0.35);
-      --input-border: rgba(255, 255, 255, 0.15);
-      --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --radius-sm: 8px;
+      --font-sans: "Segoe UI Variable", "Segoe UI", -apple-system, BlinkMacSystemFont, "Microsoft YaHei UI", sans-serif;
     }
 
     * {
@@ -24,268 +33,688 @@
       margin: 0;
       padding: 0;
       user-select: none;
+      -webkit-user-select: none;
     }
 
-    body {
-      background-color: var(--bg-dark);
-      background-image: 
-        radial-gradient(circle at 15% 15%, rgba(0, 242, 254, 0.08) 0%, transparent 40%),
-        radial-gradient(circle at 85% 85%, rgba(79, 172, 254, 0.08) 0%, transparent 40%);
-      color: var(--text-main);
-      font-family: var(--font-family);
-      font-size: 14px;
+    input[type="text"], input[type="password"], input[type="number"] {
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background:
+        radial-gradient(ellipse 60% 45% at 88% 8%, rgba(56, 189, 248, 0.1), transparent 60%),
+        radial-gradient(ellipse 50% 45% at 15% 95%, rgba(129, 140, 248, 0.1), transparent 60%),
+        var(--bg-base);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 13.5px;
       line-height: 1.5;
-      padding-bottom: 74px; /* Space for sticky footer */
-      overflow-x: hidden;
-      overflow-y: auto;
+      -webkit-font-smoothing: antialiased;
     }
 
     /* Scrollbar */
-    ::-webkit-scrollbar {
-      width: 6px;
-    }
-    ::-webkit-scrollbar-track {
-      background: transparent;
-    }
-    ::-webkit-scrollbar-thumb {
-      background: rgba(255, 255, 255, 0.2);
-      border-radius: 3px;
-    }
-    ::-webkit-scrollbar-thumb:hover {
-      background: rgba(255, 255, 255, 0.35);
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.16); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.3); }
+
+    /* Shell Layout */
+    .app-shell {
+      display: flex;
+      width: 100%;
+      height: 100%;
     }
 
-    .container {
-      max-width: 520px;
-      margin: 0 auto;
-      padding: 20px 20px 10px;
+    /* ── Left Sidebar ── */
+    .sidebar {
+      width: 196px;
+      flex-shrink: 0;
+      background: var(--sidebar-bg);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 18px 12px 14px;
     }
 
-    .header {
-      margin-bottom: 22px;
-      padding-bottom: 14px;
-      border-bottom: 1px solid var(--card-border);
+    .sidebar-brand {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
+      padding: 2px 8px 16px;
+      margin-bottom: 8px;
+      border-bottom: 1px solid var(--border);
     }
 
-    .header-icon {
-      width: 36px;
-      height: 36px;
-      border-radius: 10px;
-      background: var(--accent-gradient);
+    .sidebar-brand-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      background: var(--accent-grad);
       display: flex;
       align-items: center;
       justify-content: center;
-      color: #000;
-      box-shadow: 0 4px 12px rgba(0, 242, 254, 0.25);
-    }
-
-    .header h1 {
-      font-size: 18px;
-      font-weight: 700;
-      letter-spacing: 0.5px;
       color: #fff;
-    }
-    .header p {
-      font-size: 12px;
-      color: var(--text-sub);
+      flex-shrink: 0;
+      box-shadow: 0 4px 14px rgba(56, 189, 248, 0.3);
     }
 
-    .section {
-      background: var(--card-bg);
-      border: 1px solid var(--card-border);
-      border-radius: 12px;
-      padding: 16px;
-      margin-bottom: 18px;
-      backdrop-filter: blur(16px);
-      box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+    .sidebar-brand-text h1 {
+      font-size: 14px;
+      font-weight: 700;
+      color: #fff;
+      line-height: 1.2;
     }
 
-    .section-title {
-      font-size: 13px;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.8px;
-      color: var(--accent);
-      margin-bottom: 14px;
+    .sidebar-brand-text span {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex: 1;
+    }
+
+    .nav-item {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 10px;
+      padding: 9px 11px;
+      border-radius: var(--radius-md);
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.15s ease;
+    }
+
+    .nav-item:hover {
+      background: var(--surface-1);
+      color: var(--text-primary);
+    }
+
+    .nav-item.active {
+      background: rgba(56, 189, 248, 0.12);
+      border-color: rgba(56, 189, 248, 0.25);
+      color: #fff;
+    }
+
+    .nav-item.active svg {
+      color: var(--accent);
+    }
+
+    .nav-item svg {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+      opacity: 0.9;
+    }
+
+    .sidebar-footer {
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    .btn-launcher-link {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 8px 12px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-strong);
+      background: var(--surface-1);
+      color: var(--text-primary);
+      font-size: 12.5px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn-launcher-link:hover {
+      background: var(--surface-hover);
+      border-color: rgba(56, 189, 248, 0.45);
+    }
+
+    /* ── Right Workspace ── */
+    .workspace {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+    }
+
+    .content-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 22px 24px 24px;
+    }
+
+    .tab-panel {
+      display: none;
+      flex-direction: column;
+      gap: 16px;
+      animation: fadeTab 0.18s ease-out;
+    }
+
+    .tab-panel.active {
+      display: flex;
+    }
+
+    @keyframes fadeTab {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .panel-header {
+      margin-bottom: 2px;
+    }
+
+    .panel-header h2 {
+      font-size: 18px;
+      font-weight: 700;
+      color: #fff;
+      letter-spacing: -0.2px;
+    }
+
+    .panel-header p {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    /* Live Preview Card */
+    .preview-stage {
+      border-radius: var(--radius-lg);
+      padding: 18px 20px;
+      border: 1px solid var(--border-strong);
+      background:
+        radial-gradient(circle at 25% 30%, rgba(56, 189, 248, 0.2), transparent 55%),
+        radial-gradient(circle at 80% 70%, rgba(129, 140, 248, 0.2), transparent 55%),
+        #0d1018;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      min-height: 98px;
+      position: relative;
+      overflow: hidden;
+      transition: background 0.25s ease, backdrop-filter 0.25s ease;
+    }
+
+    .preview-badge {
+      position: absolute;
+      top: 9px;
+      left: 12px;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.7px;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.55);
+    }
+
+    .preview-main-lyric {
+      font-weight: 800;
+      text-align: center;
+      transition: all 0.2s ease;
+      line-height: 1.3;
+    }
+
+    .preview-sub-lyric {
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.65);
+      font-weight: 500;
+    }
+
+    /* Cards & Rows */
+    .card {
+      background: var(--surface-1);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 4px 16px;
+    }
+
+    .card-padded {
+      padding: 14px 16px;
+    }
+
+    .card-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 10px;
     }
 
     .row {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
-      padding: 10px 0;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      gap: 14px;
+      padding: 12px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.055);
     }
+
     .row:last-child {
       border-bottom: none;
-      padding-bottom: 2px;
     }
-    .row:first-child {
-      padding-top: 2px;
+
+    .row-col {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 8px;
     }
 
     .row-info {
       flex: 1;
-      padding-right: 12px;
-    }
-    .row-title {
-      font-size: 14px;
-      font-weight: 500;
-      color: var(--text-main);
-      display: block;
-    }
-    .row-desc {
-      font-size: 12px;
-      color: var(--text-sub);
-      margin-top: 2px;
-      display: block;
+      min-width: 0;
     }
 
-    /* Switch toggle */
+    .row-title {
+      display: block;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .row-desc {
+      display: block;
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    /* Theme Grid inside Appearance */
+    .theme-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 9px;
+    }
+
+    .theme-tile {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      padding: 8px;
+      border-radius: var(--radius-md);
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      text-align: left;
+      color: inherit;
+      font-family: inherit;
+      transition: all 0.16s ease;
+    }
+
+    .theme-tile:hover {
+      background: var(--surface-2);
+      border-color: var(--border-strong);
+      transform: translateY(-1px);
+    }
+
+    .theme-tile.active {
+      background: rgba(56, 189, 248, 0.11);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.3);
+    }
+
+    .tile-art {
+      height: 40px;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .tile-pure { background: radial-gradient(circle, rgba(56,189,248,0.28), #0e1017 75%); flex-direction: column; gap: 3px; }
+    .tile-pure i { display: block; height: 4px; width: 55%; border-radius: 2px; background: #fff; }
+    .tile-pure b { display: block; height: 3px; width: 35%; border-radius: 2px; background: rgba(255,255,255,0.4); }
+
+    .tile-album { background: linear-gradient(135deg, #1d2438, #121521); padding: 0 7px; gap: 6px; justify-content: flex-start; }
+    .tile-album i { display: block; width: 22px; height: 22px; border-radius: 5px; background: linear-gradient(135deg, #f472b6, #818cf8); flex-shrink: 0; }
+    .tile-album b { display: block; flex: 1; height: 4px; border-radius: 2px; background: rgba(255,255,255,0.85); }
+
+    .tile-p5 { background: linear-gradient(135deg, #1a060a, #0b0b0d 60%, rgba(230,0,18,0.5)); gap: 3px; }
+    .tile-p5 span { font-size: 9px; font-weight: 900; padding: 1px 4px; transform: skewX(-10deg); }
+    .tile-p5 .w { background: #fff; color: #000; }
+    .tile-p5 .r { background: #e60012; color: #fff; }
+
+    .tile-p3r { background: linear-gradient(135deg, #041d3d, #0284c7 65%, #38bdf8); }
+    .tile-p3r i { display: block; width: 14px; height: 14px; border-radius: 50%; background: #e0f2fe; box-shadow: 0 0 10px #38bdf8; }
+
+    .tile-name {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Switch */
     .switch {
       position: relative;
       display: inline-block;
-      width: 44px;
-      height: 24px;
+      width: 40px;
+      height: 22px;
       flex-shrink: 0;
     }
+
     .switch input {
       opacity: 0;
       width: 0;
       height: 0;
     }
+
     .slider {
       position: absolute;
+      inset: 0;
       cursor: pointer;
-      top: 0; left: 0; right: 0; bottom: 0;
-      background-color: rgba(255, 255, 255, 0.15);
-      transition: .3s cubic-bezier(0.4, 0, 0.2, 1);
-      border-radius: 24px;
+      background: rgba(255, 255, 255, 0.14);
       border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 999px;
+      transition: all 0.2s ease;
     }
-    .slider:before {
-      position: absolute;
+
+    .slider::before {
       content: "";
-      height: 18px;
-      width: 18px;
+      position: absolute;
+      width: 16px;
+      height: 16px;
       left: 2px;
-      bottom: 2px;
-      background-color: #fff;
-      transition: .3s cubic-bezier(0.4, 0, 0.2, 1);
+      top: 2px;
+      background: #fff;
       border-radius: 50%;
-      box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+      transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
     }
-    input:checked + .slider {
-      background: var(--accent-gradient);
-      border-color: rgba(0, 242, 254, 0.4);
+
+    .switch input:checked + .slider {
+      background: var(--accent-grad);
+      border-color: transparent;
     }
-    input:checked + .slider:before {
-      transform: translateX(20px);
-      background-color: #121318;
+
+    .switch input:checked + .slider::before {
+      transform: translateX(18px);
     }
 
     /* Inputs & Selects */
     select, input[type="text"], input[type="number"], input[type="password"] {
       background: var(--input-bg);
-      border: 1px solid var(--input-border);
-      color: var(--text-main);
-      border-radius: 8px;
-      padding: 6px 10px;
-      font-size: 13px;
+      border: 1px solid var(--border-strong);
+      color: var(--text-primary);
+      border-radius: var(--radius-sm);
+      padding: 7px 11px;
+      font-size: 12.5px;
       font-family: inherit;
       outline: none;
-      transition: border-color .2s, box-shadow .2s;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease;
     }
+
     select:focus, input:focus {
       border-color: var(--accent);
-      box-shadow: 0 0 0 2px rgba(0, 242, 254, 0.2);
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.2);
     }
+
     select {
       cursor: pointer;
+      min-width: 185px;
     }
 
-    input[type="range"] {
-      -webkit-appearance: none;
-      background: rgba(255, 255, 255, 0.12);
-      border-radius: 4px;
-      height: 6px;
-      outline: none;
-      cursor: pointer;
-      flex: 1;
-    }
-    input[type="range"]::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 16px;
-      height: 16px;
-      border-radius: 50%;
-      background: var(--accent);
-      cursor: pointer;
-      box-shadow: 0 0 6px rgba(0, 242, 254, 0.6);
-      transition: transform .15s;
-    }
-    input[type="range"]::-webkit-slider-thumb:hover {
-      transform: scale(1.15);
+    select option {
+      background: #141722;
+      color: #f4f6fb;
     }
 
+    /* Range */
     .range-group {
       display: flex;
       align-items: center;
       gap: 10px;
-      width: 190px;
+      width: 210px;
     }
 
+    input[type="range"] {
+      -webkit-appearance: none;
+      flex: 1;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: #fff;
+      border: 2px solid var(--accent);
+      box-shadow: 0 0 8px rgba(56, 189, 248, 0.55);
+      transition: transform 0.14s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+
+    .num-input {
+      width: 54px;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+      padding: 5px 6px !important;
+    }
+
+    /* Color Picker */
     .color-group {
       display: flex;
       align-items: center;
       gap: 8px;
     }
-    .color-preview-box {
+
+    .color-swatch {
       width: 28px;
       height: 28px;
       border-radius: 8px;
-      border: 1px solid var(--input-border);
-      overflow: hidden;
-      cursor: pointer;
+      border: 1px solid var(--border-strong);
       position: relative;
-    }
-    .color-preview-box input[type="color"] {
-      opacity: 0;
-      position: absolute;
-      top: 0; left: 0; width: 100%; height: 100%;
+      overflow: hidden;
       cursor: pointer;
     }
 
-    /* Fixed Footer */
-    .footer {
-      position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      background: rgba(18, 19, 24, 0.88);
-      backdrop-filter: blur(20px);
-      border-top: 1px solid var(--card-border);
-      padding: 12px 20px;
+    .color-swatch input[type="color"] {
+      opacity: 0;
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+    }
+
+    .hex-input {
+      width: 82px;
+      text-transform: uppercase;
+      font-family: Consolas, monospace;
+      font-size: 12px !important;
+      text-align: center;
+    }
+
+    /* Password wrapper with eye toggle */
+    .key-input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .key-input-wrap input {
+      width: 100%;
+      padding-right: 38px;
+      font-family: Consolas, monospace;
+    }
+
+    .btn-eye {
+      position: absolute;
+      right: 6px;
+      width: 26px;
+      height: 26px;
+      border-radius: 6px;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .btn-eye:hover {
+      background: var(--surface-hover);
+      color: #fff;
+    }
+
+    /* Cache summary */
+    .cache-hero {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      box-shadow: 0 -4px 20px rgba(0,0,0,0.3);
-      z-index: 100;
+      gap: 12px;
     }
 
-    .footer-tip {
+    .cache-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .btn-outline {
+      padding: 9px 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-strong);
+      background: var(--surface-2);
+      color: var(--text-primary);
+      font-size: 12.5px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn-outline:hover {
+      background: var(--surface-hover);
+    }
+
+    .btn-outline.accent {
+      border-color: rgba(56, 189, 248, 0.35);
+      color: var(--accent);
+    }
+
+    .btn-outline.accent:hover {
+      background: rgba(56, 189, 248, 0.12);
+    }
+
+    .btn-outline.danger {
+      border-color: rgba(248, 113, 113, 0.35);
+      color: var(--danger);
+    }
+
+    .btn-outline.danger:hover {
+      background: rgba(248, 113, 113, 0.12);
+    }
+
+    /* Shortcuts Cheat Sheet */
+    .shortcut-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .shortcut-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 12px;
+      border-radius: var(--radius-sm);
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid var(--border);
       font-size: 12px;
-      color: var(--text-sub);
     }
 
-    .footer-actions {
+    .shortcut-item span {
+      color: var(--text-secondary);
+    }
+
+    kbd {
+      font-family: Consolas, monospace;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-primary);
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 2px 7px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    /* ── Sticky Action Bar ── */
+    .action-bar {
+      height: 58px;
+      padding: 0 24px;
+      border-top: 1px solid var(--border);
+      background: rgba(12, 13, 18, 0.88);
+      backdrop-filter: blur(16px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+
+    .status-note {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .dirty-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--text-muted);
+      transition: background 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .dirty-dot.dirty {
+      background: #fbbf24;
+      box-shadow: 0 0 8px rgba(251, 191, 36, 0.7);
+    }
+
+    .action-btns {
       display: flex;
       align-items: center;
       gap: 10px;
@@ -293,381 +722,468 @@
 
     .btn {
       padding: 8px 18px;
-      border-radius: 8px;
+      border-radius: 9px;
       font-size: 13px;
       font-weight: 600;
+      font-family: inherit;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      transition: all .2s cubic-bezier(0.4, 0, 0.2, 1);
       border: none;
-      outline: none;
+      transition: all 0.16s ease;
     }
 
-    .btn-secondary {
-      background: rgba(255, 255, 255, 0.08);
-      color: var(--text-main);
-      border: 1px solid var(--card-border);
+    .btn-ghost {
+      background: var(--surface-2);
+      color: var(--text-primary);
+      border: 1px solid var(--border-strong);
     }
-    .btn-secondary:hover {
-      background: rgba(255, 255, 255, 0.15);
+
+    .btn-ghost:hover {
+      background: var(--surface-hover);
     }
 
     .btn-primary {
-      background: var(--accent-gradient);
-      color: #0b1016;
-      box-shadow: 0 4px 14px rgba(0, 242, 254, 0.35);
-    }
-    .btn-primary:hover {
-      box-shadow: 0 6px 18px rgba(0, 242, 254, 0.5);
-      transform: translateY(-1px);
-    }
-    .btn-primary:active {
-      transform: translateY(1px);
+      background: var(--accent-grad);
+      color: #fff;
+      box-shadow: 0 4px 16px rgba(56, 189, 248, 0.3);
     }
 
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 22px rgba(56, 189, 248, 0.45);
+      filter: brightness(1.06);
+    }
+
+    .btn-primary:active {
+      transform: translateY(0.5px);
+    }
+
+    /* Toast */
     .toast {
       position: fixed;
       top: 16px;
-      left: 50%;
-      transform: translateX(-50%) translateY(-20px);
-      background: rgba(0, 242, 254, 0.95);
-      color: #0b1016;
+      right: 22px;
+      background: rgba(17, 24, 39, 0.94);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      color: #f4f6fb;
       font-weight: 600;
-      padding: 8px 20px;
-      border-radius: 20px;
-      box-shadow: 0 6px 20px rgba(0, 242, 254, 0.4);
+      padding: 9px 16px;
+      border-radius: 10px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
       opacity: 0;
+      transform: translateY(-12px);
       pointer-events: none;
-      transition: all .3s cubic-bezier(0.18, 0.89, 0.32, 1.28);
-      z-index: 200;
-      font-size: 13px;
+      transition: all 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+      z-index: 999;
+      font-size: 12.5px;
     }
+
     .toast.show {
       opacity: 1;
-      transform: translateX(-50%) translateY(0);
+      transform: translateY(0);
     }
   </style>
 </head>
 <body>
   <div id="toast" class="toast">设置已保存生效！</div>
 
-  <div class="container">
-    <div class="header">
-      <div class="header-icon">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
-          <path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.06-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94L14.4 2.81c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41L9.25 5.35C8.66 5.59 8.12 5.92 7.63 6.29L5.24 5.33c-.22-.08-.47 0-.59.22L2.73 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.06.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .43-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.49-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/>
-        </svg>
-      </div>
-      <div>
-        <h1 data-i18n="header_title">系统设置与选项</h1>
-        <p data-i18n="header_desc">个性化定制迷你播放器、动态环境光与歌词显示</p>
-      </div>
-    </div>
-
-    <!-- 0. 语言与通用 (Language & General) -->
-    <div class="section">
-      <div class="section-title">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
-          <path d="M12.87 15.07l-2.54-2.51.03-.03c1.74-1.94 2.98-4.17 3.71-6.53H17V4h-7V2H8v2H1v1.99h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11.76-2.04zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2l-4.5-12zm-2.62 7l1.62-4.33L19.12 17h-3.24z"/>
-        </svg>
-        <span data-i18n="sec_language">界面语言 (Language)</span>
-      </div>
-
-      <div class="row">
-        <div class="row-info">
-          <span class="row-title" data-i18n="lang_title">界面语言 / Interface Language</span>
-          <span class="row-desc" data-i18n="lang_desc">设置与操作界面的显示语言</span>
+  <div class="app-shell">
+    <!-- Left Sidebar -->
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <div class="sidebar-brand-icon">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+            <path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/>
+          </svg>
         </div>
-        <select id="setting-language" class="select-box" style="width: 160px;">
-          <option value="zh">🇨🇳 简体中文 (Chinese)</option>
-          <option value="en">🇺🇸 English</option>
-        </select>
-      </div>
-    </div>
-
-    <!-- 1. 迷你播放器与自适应 -->
-    <div class="section">
-      <div class="section-title">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
-          <path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/>
-        </svg>
-        <span data-i18n="sec_playback">播放模式与自适应</span>
-      </div>
-
-      <div class="row">
-        <div class="row-info">
-          <span class="row-title" data-i18n="display_mode_title">播放模式与专属主题 (Display Mode & Theme)</span>
-          <span class="row-desc" data-i18n="display_mode_desc">选择纯净歌词、专辑播放器或专属主题 (快捷键: Ctrl+Alt+P 循环切换)</span>
-        </div>
-        <select id="setting-display-mode" class="select-box">
-          <option value="pure" data-i18n="opt_pure">🪟 纯净歌词模式 (Pure Lyrics)</option>
-          <option value="album" data-i18n="opt_album">🎵 专辑播放器模式 (Album Mini Player)</option>
-          <option value="p5" data-i18n="opt_p5">🃏 Persona 5 专属模式 (P5 Cutout & Shards)</option>
-          <option value="p3r" data-i18n="opt_p3r">🌊 Persona 3 Reload 专属模式 (P3R Moon & Caustics)</option>
-        </select>
-      </div>
-
-      <div class="row" style="display:none;">
-        <div class="row-info">
-          <span class="row-title">迷你播放器模式 (Mini Player)</span>
-          <span class="row-desc">显示精致专辑封面、切歌/播放暂停按钮及可拖拽进度条 (快捷键: Ctrl+Alt+P)</span>
-        </div>
-        <label class="switch">
-          <input type="checkbox" id="setting-mini-player" />
-          <span class="slider"></span>
-        </label>
-      </div>
-
-      <div class="row">
-        <div class="row-info">
-          <span class="row-title" data-i18n="ambient_title">专辑封面动态环境光 (Ambient Glow)</span>
-          <span class="row-desc" data-i18n="ambient_desc">根据歌曲封面智能提取主色调，在歌词背景渲染柔和流光倒影</span>
-        </div>
-        <label class="switch">
-          <input type="checkbox" id="setting-ambient-glow" checked />
-          <span class="slider"></span>
-        </label>
-      </div>
-
-      <div class="row">
-        <div class="row-info">
-          <span class="row-title" data-i18n="fluid_title">窗口流式自适应 (Fluid Typography)</span>
-          <span class="row-desc" data-i18n="fluid_desc">拖拽改变浮窗大小时，歌词字体、行高与间距按比例智能缩放</span>
-        </div>
-        <label class="switch">
-          <input type="checkbox" id="setting-fluid-typography" checked />
-          <span class="slider"></span>
-        </label>
-      </div>
-    </div>
-
-    <!-- 2. 视觉与外观 -->
-    <div class="section">
-      <div class="section-title">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
-          <path d="M12 3c-4.97 0-9 4.03-9 9 0 2.12.74 4.07 1.97 5.61L4.35 19.4c-.39.39-.39 1.02 0 1.41.39.39 1.02.39 1.41 0l1.9-1.9C9.22 19.58 10.57 20 12 20c4.97 0 9-4.03 9-9s-4.03-9-9-9zm0 15c-3.31 0-6-2.69-6-6s2.69-6 6-6 6 2.69 6 6-2.69 6-6 6z"/>
-        </svg>
-        <span data-i18n="sec_appearance">外观与排版样式</span>
-      </div>
-
-      <div class="row">
-        <div class="row-info">
-          <span class="row-title" data-i18n="locked_opacity_title">锁定模式背景不透明度 (%)</span>
-          <span class="row-desc" data-i18n="locked_opacity_desc">Ctrl+Alt+U 锁定/穿透模式下歌词窗口底色的半透明度</span>
-        </div>
-        <div class="range-group">
-          <input type="range" id="setting-locked-opacity" min="0" max="100" value="0" />
-          <input type="number" id="setting-locked-opacity-num" min="0" max="100" value="0" style="width: 50px; text-align: center;" />
+        <div class="sidebar-brand-text">
+          <h1 data-i18n="header_title">系统设置</h1>
+          <span>YTM Lyrics</span>
         </div>
       </div>
 
-      <div class="row">
-        <div class="row-info">
-          <span class="row-title" data-i18n="bg_style_title">背景渲染风格</span>
-          <span class="row-desc" data-i18n="bg_style_desc">纯色经典模式或毛玻璃高斯模糊 (Glassmorphism)</span>
-        </div>
-        <select id="setting-bg-style" style="width: 140px;">
-          <option value="solid" data-i18n="opt_bg_solid">纯色经典 (Solid)</option>
-          <option value="glass" data-i18n="opt_bg_glass">毛玻璃 (Glass)</option>
-        </select>
-      </div>
-
-      <div class="row">
-        <div class="row-info">
-          <span class="row-title" data-i18n="font_size_title">歌词基准字号 (px)</span>
-          <span class="row-desc" data-i18n="font_size_desc">默认显示字号（开启流式自适应时将作为基准比例）</span>
-        </div>
-        <div class="range-group">
-          <input type="range" id="setting-font-size" min="16" max="100" value="28" />
-          <input type="number" id="setting-font-size-num" min="16" max="100" value="28" style="width: 50px; text-align: center;" />
-        </div>
-      </div>
-
-      <div class="row">
-        <div class="row-info">
-          <span class="row-title" data-i18n="font_color_title">歌词文字颜色</span>
-          <span class="row-desc" data-i18n="font_color_desc">歌词文字主色调</span>
-        </div>
-        <div class="color-group">
-          <input type="text" id="setting-font-color-hex" value="#ffffff" style="width: 80px; text-transform: uppercase;" />
-          <div class="color-preview-box" id="font-color-box">
-            <input type="color" id="setting-font-color" value="#ffffff" />
-          </div>
-        </div>
-      </div>
-
-      <div class="row">
-        <div class="row-info">
-          <span class="row-title" data-i18n="glow_color_title">歌词发光颜色</span>
-          <span class="row-desc" data-i18n="glow_color_desc">正在演唱歌词行的霓虹发光晕轮颜色</span>
-        </div>
-        <div class="color-group">
-          <input type="text" id="setting-glow-color-hex" value="#00f2fe" style="width: 80px; text-transform: uppercase;" />
-          <div class="color-preview-box" id="glow-color-box">
-            <input type="color" id="setting-glow-color" value="#00f2fe" />
-          </div>
-        </div>
-      </div>
-
-      <div class="row">
-        <div class="row-info">
-          <span class="row-title" data-i18n="stroke_style_title">描边与对比度样式</span>
-          <span class="row-desc" data-i18n="stroke_style_desc">根据屏幕底色智能增亮或加深文字轮廓描边</span>
-        </div>
-        <select id="setting-stroke-style" style="width: 170px;">
-          <option value="auto" data-i18n="opt_stroke_auto">自动智能适应 (推荐)</option>
-          <option value="dark" data-i18n="opt_stroke_dark">浅色轮廓 (深色背景)</option>
-          <option value="light" data-i18n="opt_stroke_light">实心黑描边 (浅色背景)</option>
-        </select>
-      </div>
-    </div>
-
-    <!-- 3. 同步源与高级功能 -->
-    <div class="section">
-      <div class="section-title">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
-          <path d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46C19.54 15.03 20 13.57 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74C4.46 8.97 4 10.43 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z"/>
-        </svg>
-        <span data-i18n="sec_sync">歌词同步与高级选项</span>
-      </div>
-
-      <div class="row">
-        <div class="row-info">
-          <span class="row-title" data-i18n="sync_mode_title">同步优先级</span>
-          <span class="row-desc" data-i18n="sync_mode_desc">默认优先使用网易云/LRCLIB云端高精度带时间戳歌词</span>
-        </div>
-        <select id="setting-lyrics-mode" style="width: 180px;">
-          <option value="lrclib_first" data-i18n="opt_sync_lrclib">网易云/LRCLIB优先 (推荐)</option>
-          <option value="yt_first" data-i18n="opt_sync_yt">YouTube Music 原生优先</option>
-        </select>
-      </div>
-
-      <div class="row">
-        <div class="row-info">
-          <span class="row-title" data-i18n="show_trans_title">显示翻译与罗马音 (Romaji)</span>
-          <span class="row-desc" data-i18n="show_trans_desc">若曲目包含外语，在原歌词下方呈现平滑翻译</span>
-        </div>
-        <label class="switch">
-          <input type="checkbox" id="setting-show-translation" checked />
-          <span class="slider"></span>
-        </label>
-      </div>
-
-      <div class="row">
-        <div class="row-info">
-          <span class="row-title" data-i18n="trans_lang_title">歌词翻译目标语言</span>
-          <span class="row-desc" data-i18n="trans_lang_desc">设置外语歌词翻译为中文或英文</span>
-        </div>
-        <select id="setting-trans-lang" class="select-box" style="width: 240px;">
-          <option value="zh" data-i18n="opt_trans_zh">🇨🇳 中文翻译 (Chinese)</option>
-          <option value="en" data-i18n="opt_trans_en">🇺🇸 英文翻译 (English Translation)</option>
-        </select>
-      </div>
-
-      <div class="row" id="row-trans-engine">
-        <div class="row-info">
-          <span class="row-title" data-i18n="trans_engine_title">英文翻译引擎</span>
-          <span class="row-desc" data-i18n="trans_engine_desc">选择生成英文歌词的翻译引擎</span>
-        </div>
-        <select id="setting-trans-engine" class="select-box" style="width: 240px;">
-          <option value="gemini" data-i18n="opt_engine_gemini">✨ Google Gemini AI (智能上下文意译)</option>
-          <option value="google" data-i18n="opt_engine_google">⚡ Google Translate (极速直连)</option>
-        </select>
-      </div>
-
-      <div class="row">
-        <div class="row-info">
-          <span class="row-title" data-i18n="korean_style_title">韩语注音风格</span>
-          <span class="row-desc" data-i18n="korean_style_desc">设置韩语歌曲副歌词使用英文字母罗马音或中文同音谐音</span>
-        </div>
-        <select id="setting-korean-style" class="select-box" style="width: 240px;">
-          <option value="latin" data-i18n="opt_korean_latin">🔤 英文字母罗马音 (Revised Romanization)</option>
-          <option value="chinese" data-i18n="opt_korean_chinese">🇨🇳 中文同音空耳 (Chinese Homophone)</option>
-        </select>
-      </div>
-
-      <div class="row">
-        <div class="row-info">
-          <span class="row-title" data-i18n="hide_refresh_title">隐藏左侧刷新悬浮按钮</span>
-          <span class="row-desc" data-i18n="hide_refresh_desc">保持浮窗界面绝对极简，可通过 Ctrl+Alt+T 快捷键切词</span>
-        </div>
-        <label class="switch">
-          <input type="checkbox" id="setting-hide-refresh-btn" />
-          <span class="slider"></span>
-        </label>
-      </div>
-
-      <div class="row" style="flex-direction: column; align-items: flex-start;">
-        <div class="row-info" style="width: 100%;">
-          <span class="row-title" data-i18n="nvidia_key_title">NVIDIA API Key (AI 智能精准校准)</span>
-          <span class="row-desc" data-i18n="nvidia_key_desc">支持 NVIDIA NIM (Llama 3.3 / DeepSeek)，用于智能识别原曲与歌手 (可选)</span>
-        </div>
-        <input type="password" id="setting-nvidia-key" placeholder="nvapi-..." style="width: 100%; margin-top: 8px;" />
-      </div>
-
-      <div class="row" style="flex-direction: column; align-items: flex-start;">
-        <div class="row-info" style="width: 100%;">
-          <span class="row-title" data-i18n="gemini_key_title">Google Gemini API Key</span>
-          <span class="row-desc" data-i18n="gemini_key_desc">Google AI Studio 免费申请，用于智能歌名提取与多引擎兜底 (可选)</span>
-        </div>
-        <input type="password" id="setting-gemini-key" placeholder="AIzaSy..." style="width: 100%; margin-top: 8px;" />
-      </div>
-
-      <div class="row">
-        <div class="row-info">
-          <span class="row-title" data-i18n="ai_priority_title">AI 引擎优先级 (Priority)</span>
-          <span class="row-desc" data-i18n="ai_priority_desc">配置多个 API Key 时，首选调用的 AI 引擎</span>
-        </div>
-        <select id="setting-ai-priority" style="min-width: 170px;">
-          <option value="nvidia" data-i18n="opt_ai_nvidia">NVIDIA 优先 (推荐，失败自动切 Gemini)</option>
-          <option value="gemini" data-i18n="opt_ai_gemini">Gemini 优先 (失败自动切 NVIDIA)</option>
-          <option value="auto" data-i18n="opt_ai_auto">智能自动 (填哪个用哪个)</option>
-        </select>
-      </div>
-    </div>
-
-    <!-- 4. 歌词缓存管理 -->
-    <div class="section">
-      <div class="section-title">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
-          <path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/>
-        </svg>
-        <span data-i18n="sec_cache">歌词缓存与偏移记忆 (Cache & Offset)</span>
-      </div>
-
-      <div class="row">
-        <div class="row-info">
-          <span class="row-title" data-i18n="cache_stats_title">本地已缓存</span>
-          <span class="row-desc" id="cache-stats-desc">正在读取缓存统计...</span>
-        </div>
-        <button id="btn-refresh-cache-stats" class="btn btn-secondary" style="padding: 5px 12px; font-size: 12px;" data-i18n="cache_refresh_btn">刷新</button>
-      </div>
-
-      <div class="row" style="padding-top: 12px; gap: 10px;">
-        <button id="btn-clear-lyrics" class="btn btn-secondary" style="flex: 1; font-size: 12px; padding: 8px 10px; border-color: rgba(0, 242, 254, 0.4); color: var(--accent);" data-i18n="clear_lyrics_btn">
-          清空歌词 (保留曲库源与Offset)
+      <nav class="nav-list" id="nav-list">
+        <button type="button" class="nav-item active" data-tab="appearance">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c2.76 0 5-2.24 5-5 0-4.42-4.03-8-9-8zm-5.5 9c-.83 0-1.5-.67-1.5-1.5S5.67 9 6.5 9 8 9.67 8 10.5 7.33 12 6.5 12zm3-4C8.67 8 8 7.33 8 6.5S8.67 5 9.5 5s1.5.67 1.5 1.5S10.33 8 9.5 8zm5 0c-.83 0-1.5-.67-1.5-1.5S13.67 5 14.5 5s1.5.67 1.5 1.5S15.33 8 14.5 8zm3 4c-.83 0-1.5-.67-1.5-1.5S16.67 9 17.5 9s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/></svg>
+          <span data-i18n="nav_appearance">外观与主题</span>
         </button>
-        <button id="btn-clear-all" class="btn btn-secondary" style="font-size: 12px; padding: 8px 10px; border-color: rgba(255, 75, 75, 0.4); color: #ff6b6b;" data-i18n="clear_all_btn">
-          彻底清空全部
+
+        <button type="button" class="nav-item" data-tab="lyrics">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12.87 15.07l-2.54-2.51.03-.03c1.74-1.94 2.98-4.17 3.71-6.53H17V4h-7V2H8v2H1v1.99h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11.76-2.04zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2l-4.5-12zm-2.62 7l1.62-4.33L19.12 17h-3.24z"/></svg>
+          <span data-i18n="nav_lyrics">歌词与翻译</span>
+        </button>
+
+        <button type="button" class="nav-item" data-tab="ai">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 9l1.25-2.75L23 5l-2.75-1.25L19 1l-1.25 2.75L15 5l2.75 1.25L19 9zm-7.5.5L9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5zM19 15l-1.25 2.75L15 19l2.75 1.25L19 23l1.25-2.75L23 19l-2.75-1.25L19 15z"/></svg>
+          <span data-i18n="nav_ai">AI 智能校准</span>
+        </button>
+
+        <button type="button" class="nav-item" data-tab="cache">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
+          <span data-i18n="nav_cache">缓存与存储</span>
+        </button>
+
+        <button type="button" class="nav-item" data-tab="general">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.06-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94L14.4 2.81c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41L9.25 5.35C8.66 5.59 8.12 5.92 7.63 6.29L5.24 5.33c-.22-.08-.47 0-.59.22L2.73 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.06.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .43-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.49-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
+          <span data-i18n="nav_general">通用与快捷键</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button id="launcher-btn" type="button" class="btn-launcher-link">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M5 13h11.86l-5.43 5.43 1.42 1.42L21.14 12l-8.29-8.29-1.42 1.42L16.86 11H5v2z"/></svg>
+          <span data-i18n="btn_open_launcher">打开启动中枢</span>
         </button>
       </div>
-    </div>
-  </div>
+    </aside>
 
-  <!-- Sticky Footer -->
-  <div class="footer">
-    <span class="footer-tip" data-i18n="footer_tip">修改后点击「保存设置」即刻应用</span>
-    <div class="footer-actions">
-      <button id="launcher-btn" class="btn btn-secondary" style="border-color: rgba(212, 175, 55, 0.4); color: #e5c158;">🚀 启动中枢</button>
-      <button id="cancel-btn" class="btn btn-secondary" data-i18n="cancel_btn">取消</button>
-      <button id="save-btn" class="btn btn-primary">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
-          <path d="M9 16.2L4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4L9 16.2z"/>
-        </svg>
-        <span data-i18n="save_btn">保存设置 (Save)</span>
-      </button>
+    <!-- Right Workspace -->
+    <div class="workspace">
+      <div class="content-scroll">
+        <!-- TAB 1: Appearance & Theme -->
+        <section class="tab-panel active" id="tab-appearance">
+          <div class="panel-header">
+            <h2 data-i18n="sec_appearance">外观与主题</h2>
+            <p data-i18n="header_desc">个性化定制播放主题、动态环境光与歌词排版效果</p>
+          </div>
+
+          <!-- Live Typography Preview -->
+          <div class="preview-stage" id="preview-stage">
+            <span class="preview-badge">LIVE PREVIEW</span>
+            <div class="preview-main-lyric" id="preview-main-lyric">きみと辿り着けるさ</div>
+            <div class="preview-sub-lyric">我与你定会抵达那里</div>
+          </div>
+
+          <!-- Visual Theme Tiles -->
+          <div class="card card-padded">
+            <div class="card-label" data-i18n="display_mode_title">播放模式与专属主题 (Ctrl+Alt+P)</div>
+            <div class="theme-grid" id="theme-tiles">
+              <button type="button" class="theme-tile" data-mode="pure">
+                <div class="tile-art tile-pure"><i></i><b></b></div>
+                <span class="tile-name" data-i18n="opt_pure_short">纯净歌词</span>
+              </button>
+              <button type="button" class="theme-tile" data-mode="album">
+                <div class="tile-art tile-album"><i></i><b></b></div>
+                <span class="tile-name" data-i18n="opt_album_short">现代专辑</span>
+              </button>
+              <button type="button" class="theme-tile" data-mode="p5">
+                <div class="tile-art tile-p5"><span class="w">P5</span><span class="r">R</span></div>
+                <span class="tile-name">Persona 5</span>
+              </button>
+              <button type="button" class="theme-tile" data-mode="p3r">
+                <div class="tile-art tile-p3r"><i></i></div>
+                <span class="tile-name">Persona 3R</span>
+              </button>
+            </div>
+            <!-- Hidden synced controls for full compatibility -->
+            <select id="setting-display-mode" style="display:none;">
+              <option value="pure">pure</option>
+              <option value="album">album</option>
+              <option value="p5">p5</option>
+              <option value="p3r">p3r</option>
+            </select>
+            <input type="checkbox" id="setting-mini-player" style="display:none;" />
+          </div>
+
+          <!-- Layout & Effects -->
+          <div class="card">
+            <div class="row">
+              <div class="row-info">
+                <span class="row-title" data-i18n="ambient_title">专辑封面动态环境光 (Ambient Glow)</span>
+                <span class="row-desc" data-i18n="ambient_desc">在纯净与专辑模式下提取封面主色调渲染柔和背景流光</span>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="setting-ambient-glow" checked />
+                <span class="slider"></span>
+              </label>
+            </div>
+
+            <div class="row">
+              <div class="row-info">
+                <span class="row-title" data-i18n="fluid_title">窗口流式自适应 (Fluid Typography)</span>
+                <span class="row-desc" data-i18n="fluid_desc">缩放浮窗时，歌词字体与间距按比例智能缩放</span>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="setting-fluid-typography" checked />
+                <span class="slider"></span>
+              </label>
+            </div>
+
+            <div class="row">
+              <div class="row-info">
+                <span class="row-title" data-i18n="bg_style_title">背景渲染风格</span>
+                <span class="row-desc" data-i18n="bg_style_desc">纯色经典模式或毛玻璃高斯模糊</span>
+              </div>
+              <select id="setting-bg-style">
+                <option value="solid" data-i18n="opt_bg_solid">纯色经典 (Solid)</option>
+                <option value="glass" data-i18n="opt_bg_glass">毛玻璃 (Glass)</option>
+              </select>
+            </div>
+
+            <div class="row">
+              <div class="row-info">
+                <span class="row-title" data-i18n="locked_opacity_title">锁定穿透背景不透明度 (%)</span>
+                <span class="row-desc" data-i18n="locked_opacity_desc">Ctrl+Alt+U 锁定模式下歌词窗口底色的透明度</span>
+              </div>
+              <div class="range-group">
+                <input type="range" id="setting-locked-opacity" min="0" max="100" value="0" />
+                <input type="number" id="setting-locked-opacity-num" class="num-input" min="0" max="100" value="0" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Typography & Colors -->
+          <div class="card">
+            <div class="row">
+              <div class="row-info">
+                <span class="row-title" data-i18n="font_size_title">歌词基准字号 (px)</span>
+                <span class="row-desc" data-i18n="font_size_desc">默认字号（开启流式自适应时作为基准比例）</span>
+              </div>
+              <div class="range-group">
+                <input type="range" id="setting-font-size" min="16" max="100" value="28" />
+                <input type="number" id="setting-font-size-num" class="num-input" min="16" max="100" value="28" />
+              </div>
+            </div>
+
+            <div class="row">
+              <div class="row-info">
+                <span class="row-title" data-i18n="font_color_title">歌词文字颜色</span>
+                <span class="row-desc" data-i18n="font_color_desc">主歌词文字色调</span>
+              </div>
+              <div class="color-group">
+                <input type="text" id="setting-font-color-hex" class="hex-input" value="#FFFFFF" />
+                <div class="color-swatch" id="font-color-box">
+                  <input type="color" id="setting-font-color" value="#ffffff" />
+                </div>
+              </div>
+            </div>
+
+            <div class="row">
+              <div class="row-info">
+                <span class="row-title" data-i18n="glow_color_title">演唱行发光颜色</span>
+                <span class="row-desc" data-i18n="glow_color_desc">正在演唱行的霓虹晕轮颜色</span>
+              </div>
+              <div class="color-group">
+                <input type="text" id="setting-glow-color-hex" class="hex-input" value="#00F2FE" />
+                <div class="color-swatch" id="glow-color-box">
+                  <input type="color" id="setting-glow-color" value="#00f2fe" />
+                </div>
+              </div>
+            </div>
+
+            <div class="row">
+              <div class="row-info">
+                <span class="row-title" data-i18n="stroke_style_title">描边与对比度</span>
+                <span class="row-desc" data-i18n="stroke_style_desc">根据桌面底色智能增亮或加深文字轮廓</span>
+              </div>
+              <select id="setting-stroke-style">
+                <option value="auto" data-i18n="opt_stroke_auto">自动智能适应 (推荐)</option>
+                <option value="dark" data-i18n="opt_stroke_dark">浅色轮廓 (深色背景)</option>
+                <option value="light" data-i18n="opt_stroke_light">实心黑描边 (浅色背景)</option>
+              </select>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 2: Lyrics & Translation -->
+        <section class="tab-panel" id="tab-lyrics">
+          <div class="panel-header">
+            <h2 data-i18n="sec_sync">歌词同步与翻译</h2>
+            <p data-i18n="sec_sync_desc">管理歌词源优先级、双语翻译目标及注音风格</p>
+          </div>
+
+          <div class="card">
+            <div class="row">
+              <div class="row-info">
+                <span class="row-title" data-i18n="sync_mode_title">歌词源优先级</span>
+                <span class="row-desc" data-i18n="sync_mode_desc">默认优先获取网易云 / 酷狗 / LRCLIB 逐字时间戳歌词</span>
+              </div>
+              <select id="setting-lyrics-mode">
+                <option value="lrclib_first" data-i18n="opt_sync_lrclib">网易云/LRCLIB优先 (推荐)</option>
+                <option value="yt_first" data-i18n="opt_sync_yt">YouTube Music 原生优先</option>
+              </select>
+            </div>
+
+            <div class="row">
+              <div class="row-info">
+                <span class="row-title" data-i18n="show_trans_title">显示翻译与罗马音 (Romaji)</span>
+                <span class="row-desc" data-i18n="show_trans_desc">外语歌曲在原词下方显示翻译与发音注音</span>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="setting-show-translation" checked />
+                <span class="slider"></span>
+              </label>
+            </div>
+
+            <div class="row">
+              <div class="row-info">
+                <span class="row-title" data-i18n="trans_lang_title">歌词翻译目标语言</span>
+                <span class="row-desc" data-i18n="trans_lang_desc">设置外语歌词翻译为中文或英文</span>
+              </div>
+              <select id="setting-trans-lang">
+                <option value="zh" data-i18n="opt_trans_zh">中文翻译 (Chinese)</option>
+                <option value="en" data-i18n="opt_trans_en">英文翻译 (English)</option>
+              </select>
+            </div>
+
+            <div class="row" id="row-trans-engine">
+              <div class="row-info">
+                <span class="row-title" data-i18n="trans_engine_title">英文翻译引擎</span>
+                <span class="row-desc" data-i18n="trans_engine_desc">选择生成英文歌词的翻译引擎</span>
+              </div>
+              <select id="setting-trans-engine">
+                <option value="gemini" data-i18n="opt_engine_gemini">Google Gemini AI (上下文意译)</option>
+                <option value="google" data-i18n="opt_engine_google">Google Translate (极速直连)</option>
+              </select>
+            </div>
+
+            <div class="row">
+              <div class="row-info">
+                <span class="row-title" data-i18n="korean_style_title">韩语注音风格</span>
+                <span class="row-desc" data-i18n="korean_style_desc">选择标准英文字母罗马音或中文同音空耳</span>
+              </div>
+              <select id="setting-korean-style">
+                <option value="latin" data-i18n="opt_korean_latin">英文字母罗马音 (RR)</option>
+                <option value="chinese" data-i18n="opt_korean_chinese">中文同音空耳</option>
+              </select>
+            </div>
+
+            <div class="row">
+              <div class="row-info">
+                <span class="row-title" data-i18n="hide_refresh_title">隐藏左侧刷新悬浮按钮</span>
+                <span class="row-desc" data-i18n="hide_refresh_desc">保持极简界面，可随时按 Ctrl+Alt+T 切换歌词源</span>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="setting-hide-refresh-btn" />
+                <span class="slider"></span>
+              </label>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 3: AI Calibration -->
+        <section class="tab-panel" id="tab-ai">
+          <div class="panel-header">
+            <h2 data-i18n="nav_ai">AI 智能校准</h2>
+            <p data-i18n="ai_tab_desc">配置可选的 AI API Key，用于冷门曲目识别、精准匹配与意译</p>
+          </div>
+
+          <div class="card">
+            <div class="row row-col">
+              <div class="row-info">
+                <span class="row-title" data-i18n="nvidia_key_title">NVIDIA API Key (NIM)</span>
+                <span class="row-desc" data-i18n="nvidia_key_desc">支持 Llama 3.3 / DeepSeek，用于智能识别原曲与歌手（可选）</span>
+              </div>
+              <div class="key-input-wrap">
+                <input type="password" id="setting-nvidia-key" placeholder="nvapi-..." autocomplete="off" />
+                <button type="button" class="btn-eye" data-target="setting-nvidia-key" title="显示/隐藏">
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <div class="row row-col">
+              <div class="row-info">
+                <span class="row-title" data-i18n="gemini_key_title">Google Gemini API Key</span>
+                <span class="row-desc" data-i18n="gemini_key_desc">Google AI Studio 免费申请，用于智能歌名提取与英文意译（可选）</span>
+              </div>
+              <div class="key-input-wrap">
+                <input type="password" id="setting-gemini-key" placeholder="AIzaSy..." autocomplete="off" />
+                <button type="button" class="btn-eye" data-target="setting-gemini-key" title="显示/隐藏">
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <div class="row">
+              <div class="row-info">
+                <span class="row-title" data-i18n="ai_priority_title">AI 引擎优先级</span>
+                <span class="row-desc" data-i18n="ai_priority_desc">配置多个 Key 时的首选调用顺序</span>
+              </div>
+              <select id="setting-ai-priority">
+                <option value="nvidia" data-i18n="opt_ai_nvidia">NVIDIA 优先 (失败自动切 Gemini)</option>
+                <option value="gemini" data-i18n="opt_ai_gemini">Gemini 优先 (失败自动切 NVIDIA)</option>
+                <option value="auto" data-i18n="opt_ai_auto">智能自动 (填哪个用哪个)</option>
+              </select>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 4: Cache & Storage -->
+        <section class="tab-panel" id="tab-cache">
+          <div class="panel-header">
+            <h2 data-i18n="sec_cache">缓存与偏移记忆</h2>
+            <p data-i18n="cache_tab_desc">管理本地歌词缓存与每首歌手动微调的时间轴 Offset</p>
+          </div>
+
+          <div class="card card-padded">
+            <div class="cache-hero">
+              <div class="row-info">
+                <span class="row-title" data-i18n="cache_stats_title">本地已缓存曲目</span>
+                <span class="row-desc" id="cache-stats-desc">正在读取缓存统计...</span>
+              </div>
+              <button id="btn-refresh-cache-stats" type="button" class="btn-outline" data-i18n="cache_refresh_btn">刷新统计</button>
+            </div>
+
+            <div class="cache-actions">
+              <button id="btn-clear-lyrics" type="button" class="btn-outline accent" data-i18n="clear_lyrics_btn">清空歌词 (保留源与 Offset)</button>
+              <button id="btn-clear-all" type="button" class="btn-outline danger" data-i18n="clear_all_btn">彻底清空全部缓存</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 5: General & Shortcuts -->
+        <section class="tab-panel" id="tab-general">
+          <div class="panel-header">
+            <h2 data-i18n="nav_general">通用与快捷键</h2>
+            <p data-i18n="general_tab_desc">切换界面语言并查看全局快捷键列表</p>
+          </div>
+
+          <div class="card">
+            <div class="row">
+              <div class="row-info">
+                <span class="row-title" data-i18n="lang_title">界面语言 / Interface Language</span>
+                <span class="row-desc" data-i18n="lang_desc">切换设置面板与提示信息的显示语言</span>
+              </div>
+              <select id="setting-language">
+                <option value="zh">简体中文 (Chinese)</option>
+                <option value="en">English</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="card card-padded">
+            <div class="card-label" data-i18n="shortcuts_title">全局快捷键速查 (Global Shortcuts)</div>
+            <div class="shortcut-grid">
+              <div class="shortcut-item"><span data-i18n="sc_lock">锁定 / 鼠标穿透</span><kbd>Ctrl+Alt+U</kbd></div>
+              <div class="shortcut-item"><span data-i18n="sc_full">切换全屏模式</span><kbd>Ctrl+Alt+F</kbd></div>
+              <div class="shortcut-item"><span data-i18n="sc_theme">循环切换主题</span><kbd>Ctrl+Alt+P</kbd></div>
+              <div class="shortcut-item"><span data-i18n="sc_show">显示独立播放器</span><kbd>Ctrl+Alt+M</kbd></div>
+              <div class="shortcut-item"><span data-i18n="sc_hide">隐藏播放器并省内存</span><kbd>Ctrl+Alt+N</kbd></div>
+              <div class="shortcut-item"><span data-i18n="sc_next">切换下一候选歌词</span><kbd>Ctrl+Alt+T</kbd></div>
+              <div class="shortcut-item"><span data-i18n="sc_offset_p">歌词提前 +0.5s</span><kbd>Ctrl+Alt+←</kbd></div>
+              <div class="shortcut-item"><span data-i18n="sc_offset_m">歌词延后 -0.5s</span><kbd>Ctrl+Alt+→</kbd></div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Sticky Bottom Action Bar -->
+      <footer class="action-bar">
+        <div class="status-note">
+          <span class="dirty-dot" id="dirty-dot"></span>
+          <span id="footer-status" data-i18n="footer_tip">修改后点击「保存设置」即刻应用 (Ctrl+S)</span>
+        </div>
+        <div class="action-btns">
+          <button id="cancel-btn" type="button" class="btn btn-ghost" data-i18n="cancel_btn">取消</button>
+          <button id="save-btn" type="button" class="btn btn-primary">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M9 16.2L4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4L9 16.2z"/></svg>
+            <span data-i18n="save_btn">保存设置</span>
+          </button>
+        </div>
+      </footer>
     </div>
   </div>
 
@@ -675,281 +1191,354 @@
     const I18N = {
       zh: {
         title: "歌词悬浮窗 - 设置",
-        header_title: "系统设置与选项",
-        header_desc: "个性化定制迷你播放器、动态环境光与歌词显示",
-        sec_language: "界面语言 (Language)",
-        lang_title: "界面语言 / Interface Language",
-        lang_desc: "设置与操作界面的显示语言",
-        sec_playback: "播放模式与自适应",
-        display_mode_title: "播放模式与专属主题 (Display Mode & Theme)",
-        display_mode_desc: "选择纯净歌词、专辑播放器或专属主题 (快捷键: Ctrl+Alt+P 循环切换)",
-        opt_pure: "🪟 纯净歌词模式 (Pure Lyrics)",
-        opt_album: "🎵 专辑播放器模式 (Album Mini Player)",
-        opt_p5: "🃏 Persona 5 专属模式 (P5 Cutout & Shards)",
-        opt_p3r: "🌊 Persona 3 Reload 专属模式 (P3R Moon & Caustics)",
+        header_title: "系统设置",
+        header_desc: "个性化定制播放主题、动态环境光与歌词排版效果",
+        nav_appearance: "外观与主题",
+        nav_lyrics: "歌词与翻译",
+        nav_ai: "AI 智能校准",
+        nav_cache: "缓存与存储",
+        nav_general: "通用与快捷键",
+        btn_open_launcher: "打开启动中枢",
+        sec_appearance: "外观与主题",
+        display_mode_title: "播放模式与专属主题 (Ctrl+Alt+P)",
+        opt_pure_short: "纯净歌词",
+        opt_album_short: "现代专辑",
         ambient_title: "专辑封面动态环境光 (Ambient Glow)",
-        ambient_desc: "根据歌曲封面智能提取主色调，在歌词背景渲染柔和流光倒影",
+        ambient_desc: "在纯净与专辑模式下提取封面主色调渲染柔和背景流光",
         fluid_title: "窗口流式自适应 (Fluid Typography)",
-        fluid_desc: "拖拽改变浮窗大小时，歌词字体、行高与间距按比例智能缩放",
-        sec_appearance: "外观与排版样式",
-        locked_opacity_title: "锁定模式背景不透明度 (%)",
-        locked_opacity_desc: "Ctrl+Alt+U 锁定/穿透模式下歌词窗口底色的半透明度",
+        fluid_desc: "缩放浮窗时，歌词字体与间距按比例智能缩放",
         bg_style_title: "背景渲染风格",
-        bg_style_desc: "纯色经典模式或毛玻璃高斯模糊 (Glassmorphism)",
+        bg_style_desc: "纯色经典模式或毛玻璃高斯模糊",
         opt_bg_solid: "纯色经典 (Solid)",
         opt_bg_glass: "毛玻璃 (Glass)",
+        locked_opacity_title: "锁定穿透背景不透明度 (%)",
+        locked_opacity_desc: "Ctrl+Alt+U 锁定模式下歌词窗口底色的透明度",
         font_size_title: "歌词基准字号 (px)",
-        font_size_desc: "默认显示字号（开启流式自适应时将作为基准比例）",
+        font_size_desc: "默认字号（开启流式自适应时作为基准比例）",
         font_color_title: "歌词文字颜色",
-        font_color_desc: "歌词文字主色调",
-        glow_color_title: "歌词发光颜色",
-        glow_color_desc: "正在演唱歌词行的霓虹发光晕轮颜色",
-        stroke_style_title: "描边与对比度样式",
-        stroke_style_desc: "根据屏幕底色智能增亮或加深文字轮廓描边",
+        font_color_desc: "主歌词文字色调",
+        glow_color_title: "演唱行发光颜色",
+        glow_color_desc: "正在演唱行的霓虹晕轮颜色",
+        stroke_style_title: "描边与对比度",
+        stroke_style_desc: "根据桌面底色智能增亮或加深文字轮廓",
         opt_stroke_auto: "自动智能适应 (推荐)",
         opt_stroke_dark: "浅色轮廓 (深色背景)",
         opt_stroke_light: "实心黑描边 (浅色背景)",
-        sec_sync: "歌词同步与高级选项",
-        sync_mode_title: "同步优先级",
-        sync_mode_desc: "默认优先使用网易云/LRCLIB云端高精度带时间戳歌词",
+        sec_sync: "歌词同步与翻译",
+        sec_sync_desc: "管理歌词源优先级、双语翻译目标及注音风格",
+        sync_mode_title: "歌词源优先级",
+        sync_mode_desc: "默认优先获取网易云 / 酷狗 / LRCLIB 逐字时间戳歌词",
         opt_sync_lrclib: "网易云/LRCLIB优先 (推荐)",
         opt_sync_yt: "YouTube Music 原生优先",
         show_trans_title: "显示翻译与罗马音 (Romaji)",
-        show_trans_desc: "若曲目包含外语，在原歌词下方呈现平滑翻译",
+        show_trans_desc: "外语歌曲在原词下方显示翻译与发音注音",
         trans_lang_title: "歌词翻译目标语言",
         trans_lang_desc: "设置外语歌词翻译为中文或英文",
-        opt_trans_zh: "🇨🇳 中文翻译 (Chinese)",
-        opt_trans_en: "🇺🇸 英文翻译 (English Translation)",
+        opt_trans_zh: "中文翻译 (Chinese)",
+        opt_trans_en: "英文翻译 (English)",
         trans_engine_title: "英文翻译引擎",
-        trans_engine_desc: "选择生成英文歌词的翻译引擎 (Gemini AI 或 Google 翻译)",
-        opt_engine_gemini: "✨ Google Gemini AI (智能上下文意译)",
-        opt_engine_google: "⚡ Google Translate (极速直连)",
+        trans_engine_desc: "选择生成英文歌词的翻译引擎",
+        opt_engine_gemini: "Google Gemini AI (上下文意译)",
+        opt_engine_google: "Google Translate (极速直连)",
         korean_style_title: "韩语注音风格",
-        korean_style_desc: "设置韩语歌词副歌词使用本地标准英文字母罗马音或中文同音空耳",
-        opt_korean_latin: "🔤 英文字母罗马音 (Revised Romanization)",
-        opt_korean_chinese: "🇨🇳 中文同音空耳 (Chinese Homophone)",
+        korean_style_desc: "选择标准英文字母罗马音或中文同音空耳",
+        opt_korean_latin: "英文字母罗马音 (RR)",
+        opt_korean_chinese: "中文同音空耳",
         hide_refresh_title: "隐藏左侧刷新悬浮按钮",
-        hide_refresh_desc: "保持浮窗界面绝对极简，可通过 Ctrl+Alt+T 快捷键切词",
-        nvidia_key_title: "NVIDIA API Key (AI 智能精准校准)",
-        nvidia_key_desc: "支持 NVIDIA NIM (Llama 3.3 / DeepSeek)，用于智能识别原曲与歌手 (可选)",
+        hide_refresh_desc: "保持极简界面，可随时按 Ctrl+Alt+T 切换歌词源",
+        ai_tab_desc: "配置可选的 AI API Key，用于冷门曲目识别、精准匹配与意译",
+        nvidia_key_title: "NVIDIA API Key (NIM)",
+        nvidia_key_desc: "支持 Llama 3.3 / DeepSeek，用于智能识别原曲与歌手（可选）",
         gemini_key_title: "Google Gemini API Key",
-        gemini_key_desc: "Google AI Studio 免费申请，用于智能歌名提取与多引擎兜底 (可选)",
-        ai_priority_title: "AI 引擎优先级 (Priority)",
-        ai_priority_desc: "配置多个 API Key 时，首选调用的 AI 引擎",
-        opt_ai_nvidia: "NVIDIA 优先 (推荐，失败自动切 Gemini)",
+        gemini_key_desc: "Google AI Studio 免费申请，用于智能歌名提取与英文意译（可选）",
+        ai_priority_title: "AI 引擎优先级",
+        ai_priority_desc: "配置多个 Key 时的首选调用顺序",
+        opt_ai_nvidia: "NVIDIA 优先 (失败自动切 Gemini)",
         opt_ai_gemini: "Gemini 优先 (失败自动切 NVIDIA)",
         opt_ai_auto: "智能自动 (填哪个用哪个)",
-        sec_cache: "歌词缓存与偏移记忆 (Cache & Offset)",
-        cache_stats_title: "本地已缓存",
-        cache_refresh_btn: "刷新",
-        clear_lyrics_btn: "清空歌词 (保留曲库源与Offset)",
-        clear_all_btn: "彻底清空全部",
-        footer_tip: "修改后点击「保存设置」即刻应用",
+        sec_cache: "缓存与偏移记忆",
+        cache_tab_desc: "管理本地歌词缓存与每首歌手动微调的时间轴 Offset",
+        cache_stats_title: "本地已缓存曲目",
+        cache_refresh_btn: "刷新统计",
+        clear_lyrics_btn: "清空歌词 (保留源与 Offset)",
+        clear_all_btn: "彻底清空全部缓存",
+        general_tab_desc: "切换界面语言并查看全局快捷键列表",
+        lang_title: "界面语言 / Interface Language",
+        lang_desc: "切换设置面板与提示信息的显示语言",
+        shortcuts_title: "全局快捷键速查 (Global Shortcuts)",
+        sc_lock: "锁定 / 鼠标穿透",
+        sc_full: "切换全屏模式",
+        sc_theme: "循环切换主题",
+        sc_show: "显示独立播放器",
+        sc_hide: "隐藏播放器并省内存",
+        sc_next: "切换下一候选歌词",
+        sc_offset_p: "歌词提前 +0.5s",
+        sc_offset_m: "歌词延后 -0.5s",
+        footer_tip: "修改后点击「保存设置」即刻应用 (Ctrl+S)",
+        footer_dirty: "有未保存的更改 (按 Ctrl+S 保存)",
         cancel_btn: "取消",
-        save_btn: "保存设置 (Save)",
+        save_btn: "保存设置",
         toast_saved: "设置已保存生效！",
-        cache_count: (count, size) => `共缓存 ${count} 首歌曲 (占用 ${size})`,
-        confirm_clear_lyrics: "确认清空所有缓存歌曲的歌词文本？\n（将保留您绑定的精准曲库资源ID与调好的Offset，下次播放直接精准秒下新歌词）",
-        confirm_clear_all: "警告：确认彻底清空所有缓存文件？\n（将删除全部歌曲缓存，包括记录的曲库源与Offset）",
-        alert_clear_lyrics: count => `已清空 ${count} 首歌曲的歌词文本（已保留曲库源与Offset记忆）！`,
-        alert_clear_all: count => `已彻底删除 ${count} 个缓存文件！`
+        cache_count: (count, size) => `共缓存 ${count} 首歌曲（占用 ${size}）`,
+        confirm_clear_lyrics: "确认清空所有缓存歌曲的歌词文本？\n（将保留您绑定的精准曲库资源 ID 与 Offset 记忆）",
+        confirm_clear_all: "警告：确认彻底清空所有缓存文件？\n（将删除全部歌曲缓存，包括曲库源与 Offset）",
+        alert_clear_lyrics: count => `已清空 ${count} 首歌曲的歌词文本（已保留曲库源与 Offset）`,
+        alert_clear_all: count => `已彻底删除 ${count} 个缓存文件`
       },
       en: {
         title: "Lyrics Overlay - Settings",
-        header_title: "Settings & Preferences",
-        header_desc: "Customize Mini Player, Ambient Glow, and Lyrics Typography",
-        sec_language: "Interface Language",
-        lang_title: "Interface Language",
-        lang_desc: "Choose the display language for settings and interface",
-        sec_playback: "Playback Modes & Layout",
-        display_mode_title: "Display Mode & Theme",
-        display_mode_desc: "Select Pure Lyrics, Album Mini Player, or Persona themes (Ctrl+Alt+P)",
-        opt_pure: "🪟 Pure Lyrics Mode",
-        opt_album: "🎵 Album Mini Player",
-        opt_p5: "🃏 Persona 5 Mode (Cutout & Shards)",
-        opt_p3r: "🌊 Persona 3 Reload Mode (Moon & Caustics)",
-        ambient_title: "Album Artwork Ambient Glow",
-        ambient_desc: "Extract dominant colors from album art to cast fluid ambient lighting",
+        header_title: "Preferences",
+        header_desc: "Customize themes, ambient lighting, and lyrics typography",
+        nav_appearance: "Appearance",
+        nav_lyrics: "Lyrics & Sync",
+        nav_ai: "AI Calibration",
+        nav_cache: "Cache & Storage",
+        nav_general: "General & Keys",
+        btn_open_launcher: "Open Launcher",
+        sec_appearance: "Appearance & Theme",
+        display_mode_title: "Display Mode & Theme (Ctrl+Alt+P)",
+        opt_pure_short: "Pure Lyrics",
+        opt_album_short: "Album Card",
+        ambient_title: "Album Ambient Glow",
+        ambient_desc: "Cast soft ambient lighting from album art in Pure & Album modes",
         fluid_title: "Fluid Typography",
-        fluid_desc: "Dynamically scale lyrics font size, line-height, and padding on resize",
-        sec_appearance: "Appearance & Typography",
-        locked_opacity_title: "Locked Mode Opacity (%)",
-        locked_opacity_desc: "Overlay background opacity when in click-through mode (Ctrl+Alt+U)",
+        fluid_desc: "Dynamically scale lyrics font size and spacing on window resize",
         bg_style_title: "Background Style",
-        bg_style_desc: "Solid classic background or acrylic frosted glass (Glassmorphism)",
+        bg_style_desc: "Solid classic background or frosted glassmorphism",
         opt_bg_solid: "Solid Classic",
         opt_bg_glass: "Frosted Glass",
+        locked_opacity_title: "Locked Mode Opacity (%)",
+        locked_opacity_desc: "Background opacity when overlay is locked (Ctrl+Alt+U)",
         font_size_title: "Base Lyric Font Size (px)",
-        font_size_desc: "Default font size (serves as base scale when Fluid Typography is on)",
+        font_size_desc: "Default font size (serves as base scale with Fluid Typography)",
         font_color_title: "Lyrics Text Color",
         font_color_desc: "Primary color for lyrics text",
         glow_color_title: "Active Lyric Glow Color",
-        glow_color_desc: "Aura and glow color for the active singing line",
-        stroke_style_title: "Outline & Contrast Style",
-        stroke_style_desc: "Smart contrast outlines to maintain legibility on dark/light backgrounds",
+        glow_color_desc: "Aura glow color for the active singing line",
+        stroke_style_title: "Outline & Contrast",
+        stroke_style_desc: "Adaptive text outlines for dark or light backgrounds",
         opt_stroke_auto: "Auto Adaptive (Recommended)",
-        opt_stroke_dark: "Light Outline (for dark background)",
-        opt_stroke_light: "Solid Dark Outline (for light background)",
-        sec_sync: "Lyrics Sync & AI Options",
+        opt_stroke_dark: "Light Outline (Dark BG)",
+        opt_stroke_light: "Solid Dark Outline (Light BG)",
+        sec_sync: "Lyrics Sync & Translation",
+        sec_sync_desc: "Configure lyrics source priority, translation target, and phonetics",
         sync_mode_title: "Sync Source Priority",
-        sync_mode_desc: "Default to Netease/LRCLIB high-precision timestamped lyrics",
+        sync_mode_desc: "Prefer Netease / Kugou / LRCLIB timestamped lyrics by default",
         opt_sync_lrclib: "Netease / LRCLIB First (Recommended)",
         opt_sync_yt: "YouTube Music Native First",
         show_trans_title: "Show Translation & Romaji",
-        show_trans_desc: "Display translations and phonetic romanization under foreign songs",
-        trans_lang_title: "Lyrics Translation Language",
-        trans_lang_desc: "Choose whether lyrics translation is in Chinese or English",
-        opt_trans_zh: "🇨🇳 Chinese (中文翻译)",
-        opt_trans_en: "🇺🇸 English Translation",
+        show_trans_desc: "Display translations and romanization under foreign lyrics",
+        trans_lang_title: "Translation Target Language",
+        trans_lang_desc: "Translate foreign lyrics to Chinese or English",
+        opt_trans_zh: "Chinese (中文翻译)",
+        opt_trans_en: "English",
         trans_engine_title: "English Translation Engine",
-        trans_engine_desc: "Select the translation service for English lyrics",
-        opt_engine_gemini: "✨ Google Gemini AI (Contextual & Poetic)",
-        opt_engine_google: "⚡ Google Translate (Fast Direct RPC)",
+        trans_engine_desc: "Select translation service for English lyrics",
+        opt_engine_gemini: "Google Gemini AI (Contextual)",
+        opt_engine_google: "Google Translate (Fast Direct)",
         korean_style_title: "Korean Phonetics Style",
-        korean_style_desc: "Choose English Romanization or Chinese homophones for Korean lyrics",
-        opt_korean_latin: "🔤 English Romanization (Revised Romanization)",
-        opt_korean_chinese: "🇨🇳 Chinese Homophones (e.g. 撒浪嘿)",
+        korean_style_desc: "Choose Revised Romanization or Chinese homophones",
+        opt_korean_latin: "English Romanization (RR)",
+        opt_korean_chinese: "Chinese Homophones",
         hide_refresh_title: "Hide Left Action Buttons",
-        hide_refresh_desc: "Keep interface minimal; press Ctrl+Alt+T to skip to next match",
-        nvidia_key_title: "NVIDIA API Key (AI Metadata Resolver)",
-        nvidia_key_desc: "Supports NVIDIA NIM (Llama 3.3 / DeepSeek) for smart track recognition (Optional)",
+        hide_refresh_desc: "Keep overlay minimal; press Ctrl+Alt+T to cycle matches",
+        ai_tab_desc: "Optional AI API keys for metadata recognition and poetic translation",
+        nvidia_key_title: "NVIDIA API Key (NIM)",
+        nvidia_key_desc: "Supports Llama 3.3 / DeepSeek for smart track matching (Optional)",
         gemini_key_title: "Google Gemini API Key",
-        gemini_key_desc: "Free from Google AI Studio, used for smart song extraction (Optional)",
+        gemini_key_desc: "Free from Google AI Studio for smart extraction & translation (Optional)",
         ai_priority_title: "AI Engine Priority",
-        ai_priority_desc: "Preferred AI engine when multiple API keys are provided",
-        opt_ai_nvidia: "NVIDIA First (fallback to Gemini)",
-        opt_ai_gemini: "Gemini First (fallback to NVIDIA)",
-        opt_ai_auto: "Auto (Use whichever is provided)",
-        sec_cache: "Lyrics Cache & Offset Memory",
+        ai_priority_desc: "Preferred AI engine when multiple API keys are configured",
+        opt_ai_nvidia: "NVIDIA First (Fallback to Gemini)",
+        opt_ai_gemini: "Gemini First (Fallback to NVIDIA)",
+        opt_ai_auto: "Auto (Use Whichever Provided)",
+        sec_cache: "Cache & Offset Memory",
+        cache_tab_desc: "Manage local lyrics cache and per-song timing offsets",
         cache_stats_title: "Local Cached Songs",
         cache_refresh_btn: "Refresh",
-        clear_lyrics_btn: "Clear Lyrics (Keep sources & offsets)",
+        clear_lyrics_btn: "Clear Lyrics (Keep Sources & Offsets)",
         clear_all_btn: "Clear All Cache Files",
-        footer_tip: "Changes take effect immediately upon saving",
+        general_tab_desc: "Switch interface language and view global keyboard shortcuts",
+        lang_title: "Interface Language",
+        lang_desc: "Display language for settings and notifications",
+        shortcuts_title: "Global Shortcuts",
+        sc_lock: "Lock / Click-Through",
+        sc_full: "Toggle Fullscreen",
+        sc_theme: "Cycle Theme",
+        sc_show: "Show Standalone Player",
+        sc_hide: "Hide Player & Trim RAM",
+        sc_next: "Next Lyrics Match",
+        sc_offset_p: "Offset +0.5s",
+        sc_offset_m: "Offset -0.5s",
+        footer_tip: "Click Save to apply changes immediately (Ctrl+S)",
+        footer_dirty: "Unsaved changes (Press Ctrl+S to save)",
         cancel_btn: "Cancel",
         save_btn: "Save Settings",
-        toast_saved: "Settings saved successfully!",
+        toast_saved: "Settings saved!",
         cache_count: (count, size) => `Cached ${count} songs (${size})`,
-        confirm_clear_lyrics: "Clear all cached lyric texts?\n(Source track bindings and tuned offsets will be preserved)",
+        confirm_clear_lyrics: "Clear all cached lyric texts?\n(Source bindings and tuned offsets will be preserved)",
         confirm_clear_all: "Warning: Clear all cache files?\n(All cached lyrics, sources, and offsets will be deleted)",
-        alert_clear_lyrics: count => `Cleared lyric text for ${count} songs (offsets and sources kept)!`,
-        alert_clear_all: count => `Completely deleted ${count} cache files!`
+        alert_clear_lyrics: count => `Cleared lyric text for ${count} songs (offsets kept)`,
+        alert_clear_all: count => `Deleted ${count} cache files`
       }
     };
 
     let currentLang = localStorage.getItem('app-language') || 'zh';
+    let toastTimer = null;
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      if (!toast) return;
+      toast.textContent = msg;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 2200);
+    }
+
+    function markDirty() {
+      const dot = document.getElementById('dirty-dot');
+      const status = document.getElementById('footer-status');
+      const dict = I18N[currentLang] || I18N.zh;
+      if (dot) dot.classList.add('dirty');
+      if (status) status.textContent = dict.footer_dirty;
+    }
+
+    function clearDirty() {
+      const dot = document.getElementById('dirty-dot');
+      const status = document.getElementById('footer-status');
+      const dict = I18N[currentLang] || I18N.zh;
+      if (dot) dot.classList.remove('dirty');
+      if (status) status.textContent = dict.footer_tip;
+    }
+
+    // Sidebar tab navigation
+    document.querySelectorAll('.nav-item[data-tab]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.getAttribute('data-tab');
+        document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b === btn));
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === `tab-${target}`));
+        if (target === 'cache') refreshCacheStats();
+      });
+    });
+
+    // Eye toggle for API key inputs
+    document.querySelectorAll('.btn-eye').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const input = document.getElementById(btn.getAttribute('data-target'));
+        if (input) input.type = input.type === 'password' ? 'text' : 'password';
+      });
+    });
+
+    // Live Preview Updater
+    function updateLivePreview() {
+      const lyricEl = document.getElementById('preview-main-lyric');
+      const stageEl = document.getElementById('preview-stage');
+      if (!lyricEl || !stageEl) return;
+
+      const sizeVal = Math.min(34, Math.max(16, Math.round((parseInt(document.getElementById('setting-font-size').value, 10) || 28) * 0.8)));
+      const textColor = document.getElementById('setting-font-color-hex').value || '#ffffff';
+      const glowColor = document.getElementById('setting-glow-color-hex').value || '#00f2fe';
+      const bgStyle = document.getElementById('setting-bg-style').value;
+      const mode = document.getElementById('setting-display-mode').value;
+
+      lyricEl.style.fontSize = `${sizeVal}px`;
+      lyricEl.style.color = textColor;
+      lyricEl.style.textShadow = `0 0 14px ${glowColor}, 0 0 28px ${glowColor}66`;
+
+      if (mode === 'p5') {
+        stageEl.style.background = 'linear-gradient(135deg, #1a060a 0%, #0b0b0d 65%, rgba(230, 0, 18, 0.35) 100%)';
+      } else if (mode === 'p3r') {
+        stageEl.style.background = 'linear-gradient(135deg, #041d3d 0%, #0369a1 65%, #0ea5e9 100%)';
+      } else if (bgStyle === 'glass') {
+        stageEl.style.background = 'radial-gradient(circle at 25% 30%, rgba(56, 189, 248, 0.25), transparent 55%), radial-gradient(circle at 80% 70%, rgba(129, 140, 248, 0.25), transparent 55%), rgba(20, 24, 38, 0.72)';
+      } else {
+        stageEl.style.background = 'radial-gradient(circle at 25% 30%, rgba(56, 189, 248, 0.16), transparent 55%), #0c0f17';
+      }
+    }
+
+    function setThemeTileUI(mode) {
+      document.querySelectorAll('.theme-tile').forEach(tile => {
+        tile.classList.toggle('active', tile.getAttribute('data-mode') === mode);
+      });
+      const modeSelect = document.getElementById('setting-display-mode');
+      if (modeSelect) modeSelect.value = mode;
+      const miniChk = document.getElementById('setting-mini-player');
+      if (miniChk) miniChk.checked = (mode === 'album' || mode === 'p5' || mode === 'p3r');
+      updateLivePreview();
+    }
+
+    document.querySelectorAll('.theme-tile').forEach(tile => {
+      tile.addEventListener('click', () => {
+        setThemeTileUI(tile.getAttribute('data-mode'));
+        markDirty();
+      });
+    });
 
     function applyLanguage(lang) {
       currentLang = lang;
       const dict = I18N[lang] || I18N.zh;
+      const preserved = {};
+      document.querySelectorAll('select').forEach(sel => { if (sel.id) preserved[sel.id] = sel.value; });
 
-      // Preserve all current select values across i18n option DOM rewrites
-      const preservedSelects = {};
-      document.querySelectorAll('select').forEach(sel => {
-        if (sel.id) preservedSelects[sel.id] = sel.value;
-      });
-      
       const pageTitle = document.getElementById('page-title');
       if (pageTitle && dict.title) pageTitle.textContent = dict.title;
 
       document.querySelectorAll('[data-i18n]').forEach(el => {
         const key = el.getAttribute('data-i18n');
-        if (dict[key]) {
-          el.textContent = dict[key];
-        }
+        if (dict[key]) el.textContent = dict[key];
       });
 
-      // Restore all select values after options text re-render
-      Object.keys(preservedSelects).forEach(id => {
+      Object.keys(preserved).forEach(id => {
         const sel = document.getElementById(id);
-        if (sel && preservedSelects[id]) {
-          sel.value = preservedSelects[id];
-        }
+        if (sel && preserved[id]) sel.value = preserved[id];
       });
-
-      const toast = document.getElementById('toast');
-      if (toast && dict.toast_saved) {
-        toast.textContent = dict.toast_saved;
-      }
 
       refreshCacheStats();
     }
 
-    // Load current values from localStorage
     function loadSettings() {
-      // 1. Display Mode & Theme (read first!)
       const savedMode = localStorage.getItem('lyrics-display-mode') || (localStorage.getItem('lyrics-mini-player') === 'true' ? 'album' : 'pure');
-      const modeSelect = document.getElementById('setting-display-mode');
-      if (modeSelect) modeSelect.value = savedMode;
+      setThemeTileUI(savedMode);
 
-      // 2. Language
       currentLang = localStorage.getItem('app-language') || 'zh';
       const langSelect = document.getElementById('setting-language');
       if (langSelect) {
         langSelect.value = currentLang;
         langSelect.addEventListener('change', (e) => {
           applyLanguage(e.target.value);
+          markDirty();
         });
       }
       applyLanguage(currentLang);
+      setThemeTileUI(savedMode);
 
-      // Re-verify display mode after applyLanguage
-      if (modeSelect) modeSelect.value = savedMode;
-      document.getElementById('setting-mini-player').checked = (savedMode === 'album' || savedMode === 'p5' || savedMode === 'p3r');
-
-      if (modeSelect) {
-        modeSelect.addEventListener('change', (e) => {
-          document.getElementById('setting-mini-player').checked = (e.target.value === 'album' || e.target.value === 'p5' || e.target.value === 'p3r');
-        });
-      }
-      document.getElementById('setting-mini-player').addEventListener('change', (e) => {
-        if (!e.target.checked) {
-          if (modeSelect) modeSelect.value = 'pure';
-        } else if (modeSelect && modeSelect.value === 'pure') {
-          modeSelect.value = 'album';
-        }
-      });
-
-      // Ambient glow
       document.getElementById('setting-ambient-glow').checked = localStorage.getItem('lyrics-ambient-glow') !== 'false';
-      // Fluid typography
       document.getElementById('setting-fluid-typography').checked = localStorage.getItem('lyrics-fluid-typography') !== 'false';
-      
-      // Opacity
+
       const lockedOpacity = localStorage.getItem('lyrics-locked-opacity') || '0';
       document.getElementById('setting-locked-opacity').value = lockedOpacity;
       document.getElementById('setting-locked-opacity-num').value = lockedOpacity;
 
-      // Bg style
       document.getElementById('setting-bg-style').value = localStorage.getItem('lyrics-bg-style') || 'solid';
 
-      // Font size
       const fontSize = localStorage.getItem('lyrics-font-size') || '28';
       document.getElementById('setting-font-size').value = fontSize;
       document.getElementById('setting-font-size-num').value = fontSize;
 
-      // Font color
       const fontColor = localStorage.getItem('lyrics-font-color') || '#ffffff';
       document.getElementById('setting-font-color').value = fontColor;
-      document.getElementById('setting-font-color-hex').value = fontColor;
+      document.getElementById('setting-font-color-hex').value = fontColor.toUpperCase();
       document.getElementById('font-color-box').style.backgroundColor = fontColor;
 
-      // Glow color
       const glowColor = localStorage.getItem('lyrics-glow-color') || '#00f2fe';
       document.getElementById('setting-glow-color').value = glowColor;
-      document.getElementById('setting-glow-color-hex').value = glowColor;
+      document.getElementById('setting-glow-color-hex').value = glowColor.toUpperCase();
       document.getElementById('glow-color-box').style.backgroundColor = glowColor;
 
-      // Stroke style
       document.getElementById('setting-stroke-style').value = localStorage.getItem('lyrics-stroke-style') || 'auto';
-
-      // Lyrics mode
       document.getElementById('setting-lyrics-mode').value = localStorage.getItem('lyrics-sync-mode') || 'lrclib_first';
-
-      // Translation
       document.getElementById('setting-show-translation').checked = localStorage.getItem('show-translation') !== 'false';
 
-      // Translation target language & engine
       const transLang = localStorage.getItem('lyrics-trans-lang') || 'zh';
       const transEngine = localStorage.getItem('lyrics-trans-engine') || 'gemini';
       const transLangEl = document.getElementById('setting-trans-lang');
@@ -959,48 +1548,44 @@
 
       function updateTransEngineVisibility() {
         const row = document.getElementById('row-trans-engine');
-        if (row && transLangEl) {
-          row.style.display = transLangEl.value === 'en' ? 'flex' : 'none';
-        }
+        if (row && transLangEl) row.style.display = transLangEl.value === 'en' ? 'flex' : 'none';
       }
       if (transLangEl) {
         transLangEl.addEventListener('change', updateTransEngineVisibility);
         updateTransEngineVisibility();
       }
 
-      // Korean phonetics style
-      const savedKoreanStyle = localStorage.getItem('korean-romaji-style') || 'latin';
       const koreanStyleEl = document.getElementById('setting-korean-style');
-      if (koreanStyleEl) koreanStyleEl.value = savedKoreanStyle;
+      if (koreanStyleEl) koreanStyleEl.value = localStorage.getItem('korean-romaji-style') || 'latin';
 
-      // Hide refresh
       document.getElementById('setting-hide-refresh-btn').checked = localStorage.getItem('lyrics-hide-refresh-btn') === 'true';
 
-      // AI keys & priority
       document.getElementById('setting-nvidia-key').value = localStorage.getItem('lyrics-nvidia-api-key') || '';
       document.getElementById('setting-gemini-key').value = localStorage.getItem('lyrics-gemini-api-key') || '';
       document.getElementById('setting-ai-priority').value = localStorage.getItem('lyrics-ai-priority') || 'nvidia';
 
       if (window.__TAURI__ && window.__TAURI__.core && window.__TAURI__.core.invoke) {
         window.__TAURI__.core.invoke('get_nvidia_api_key').then(k => {
-          if (k && !document.getElementById('setting-nvidia-key').value) {
-            document.getElementById('setting-nvidia-key').value = k;
-          }
+          if (k && !document.getElementById('setting-nvidia-key').value) document.getElementById('setting-nvidia-key').value = k;
         }).catch(() => {});
         window.__TAURI__.core.invoke('get_gemini_api_key').then(k => {
-          if (k && !document.getElementById('setting-gemini-key').value) {
-            document.getElementById('setting-gemini-key').value = k;
-          }
+          if (k && !document.getElementById('setting-gemini-key').value) document.getElementById('setting-gemini-key').value = k;
         }).catch(() => {});
         window.__TAURI__.core.invoke('get_ai_priority').then(p => {
-          if (p && document.getElementById('setting-ai-priority')) {
-            document.getElementById('setting-ai-priority').value = p;
-          }
+          if (p && document.getElementById('setting-ai-priority')) document.getElementById('setting-ai-priority').value = p;
         }).catch(() => {});
       }
+
+      updateLivePreview();
+      clearDirty();
     }
 
-    // Input bindings
+    // Bind interactive controls & dirty state
+    document.querySelectorAll('input, select').forEach(el => {
+      el.addEventListener('change', () => { markDirty(); updateLivePreview(); });
+      el.addEventListener('input', () => { markDirty(); updateLivePreview(); });
+    });
+
     const lockedRange = document.getElementById('setting-locked-opacity');
     const lockedNum = document.getElementById('setting-locked-opacity-num');
     lockedRange.addEventListener('input', () => lockedNum.value = lockedRange.value);
@@ -1015,13 +1600,15 @@
     const fontColorHex = document.getElementById('setting-font-color-hex');
     const fontBox = document.getElementById('font-color-box');
     fontColor.addEventListener('input', () => {
-      fontColorHex.value = fontColor.value;
+      fontColorHex.value = fontColor.value.toUpperCase();
       fontBox.style.backgroundColor = fontColor.value;
+      updateLivePreview();
     });
     fontColorHex.addEventListener('input', () => {
       if (/^#[0-9A-Fa-f]{6}$/.test(fontColorHex.value)) {
         fontColor.value = fontColorHex.value;
         fontBox.style.backgroundColor = fontColorHex.value;
+        updateLivePreview();
       }
     });
 
@@ -1029,18 +1616,35 @@
     const glowColorHex = document.getElementById('setting-glow-color-hex');
     const glowBox = document.getElementById('glow-color-box');
     glowColor.addEventListener('input', () => {
-      glowColorHex.value = glowColor.value;
+      glowColorHex.value = glowColor.value.toUpperCase();
       glowBox.style.backgroundColor = glowColor.value;
+      updateLivePreview();
     });
     glowColorHex.addEventListener('input', () => {
       if (/^#[0-9A-Fa-f]{6}$/.test(glowColorHex.value)) {
         glowColor.value = glowColorHex.value;
         glowBox.style.backgroundColor = glowColorHex.value;
+        updateLivePreview();
       }
     });
 
-    // Save button
-    document.getElementById('save-btn').addEventListener('click', () => {
+    function hideSettingsWin() {
+      if (window.__TAURI__ && window.__TAURI__.core && window.__TAURI__.core.invoke) {
+        window.__TAURI__.core.invoke('close_settings_window').catch(() => {
+          if (window.__TAURI__ && window.__TAURI__.window && window.__TAURI__.window.getCurrentWindow) {
+            try { window.__TAURI__.window.getCurrentWindow().hide(); } catch(e) { window.close(); }
+          } else {
+            window.close();
+          }
+        });
+      } else if (window.__TAURI__ && window.__TAURI__.window && window.__TAURI__.window.getCurrentWindow) {
+        try { window.__TAURI__.window.getCurrentWindow().hide(); } catch(e) { window.close(); }
+      } else {
+        window.close();
+      }
+    }
+
+    function saveSettings() {
       const selectedLang = document.getElementById('setting-language') ? document.getElementById('setting-language').value : 'zh';
       localStorage.setItem('app-language', selectedLang);
 
@@ -1056,15 +1660,21 @@
       localStorage.setItem('lyrics-glow-color', document.getElementById('setting-glow-color-hex').value);
       localStorage.setItem('lyrics-stroke-style', document.getElementById('setting-stroke-style').value);
       localStorage.setItem('lyrics-sync-mode', document.getElementById('setting-lyrics-mode').value);
-      localStorage.setItem('show-translation', document.getElementById('setting-show-translation').checked);
+
+      const showTrans = document.getElementById('setting-show-translation').checked;
+      localStorage.setItem('show-translation', showTrans);
+      localStorage.setItem('lyrics-translation-enabled', showTrans ? 'true' : 'false');
+
       const transLang = document.getElementById('setting-trans-lang') ? document.getElementById('setting-trans-lang').value : 'zh';
       const transEngine = document.getElementById('setting-trans-engine') ? document.getElementById('setting-trans-engine').value : 'gemini';
       localStorage.setItem('lyrics-trans-lang', transLang);
+      localStorage.setItem('lyrics-translation-lang', transLang);
       localStorage.setItem('lyrics-trans-engine', transEngine);
+
       const koreanStyle = document.getElementById('setting-korean-style') ? document.getElementById('setting-korean-style').value : 'latin';
       localStorage.setItem('korean-romaji-style', koreanStyle);
       localStorage.setItem('lyrics-hide-refresh-btn', document.getElementById('setting-hide-refresh-btn').checked);
-      
+
       const nvidiaKey = document.getElementById('setting-nvidia-key').value.trim();
       const geminiKey = document.getElementById('setting-gemini-key').value.trim();
       const aiPriority = document.getElementById('setting-ai-priority').value;
@@ -1072,11 +1682,8 @@
       localStorage.setItem('lyrics-nvidia-api-key', nvidiaKey);
       localStorage.setItem('lyrics-gemini-api-key', geminiKey);
       localStorage.setItem('lyrics-ai-priority', aiPriority);
-
-      // Trigger update notice for main window via localStorage timestamp
       localStorage.setItem('lyrics-settings-updated', Date.now().toString());
 
-      // If Tauri/Electron IPC available, also invoke
       if (window.__TAURI__ && window.__TAURI__.core && window.__TAURI__.core.invoke) {
         window.__TAURI__.core.invoke('set_nvidia_api_key', { key: nvidiaKey }).catch(() => {});
         window.__TAURI__.core.invoke('set_gemini_api_key', { key: geminiKey }).catch(() => {});
@@ -1084,38 +1691,19 @@
         window.__TAURI__.core.invoke('set_lyrics_mode', { mode: document.getElementById('setting-lyrics-mode').value }).catch(() => {});
       }
 
-      function hideSettingsWin() {
-        if (window.__TAURI__ && window.__TAURI__.core && window.__TAURI__.core.invoke) {
-          window.__TAURI__.core.invoke('close_settings_window').catch(() => {
-            if (window.__TAURI__ && window.__TAURI__.window && window.__TAURI__.window.getCurrentWindow) {
-              try { window.__TAURI__.window.getCurrentWindow().hide(); } catch(e) { window.close(); }
-            } else {
-              window.close();
-            }
-          });
-        } else if (window.__TAURI__ && window.__TAURI__.window && window.__TAURI__.window.getCurrentWindow) {
-          try {
-            window.__TAURI__.window.getCurrentWindow().hide();
-          } catch(e) {
-            window.close();
-          }
-        } else {
-          window.close();
-        }
-      }
-
+      clearDirty();
       hideSettingsWin();
-    });
+    }
 
-    document.getElementById('cancel-btn').addEventListener('click', () => {
-      if (window.__TAURI__ && window.__TAURI__.window && window.__TAURI__.window.getCurrentWindow) {
-        try {
-          window.__TAURI__.window.getCurrentWindow().hide();
-        } catch(e) {
-          window.close();
-        }
-      } else {
-        window.close();
+    document.getElementById('save-btn').addEventListener('click', saveSettings);
+    document.getElementById('cancel-btn').addEventListener('click', hideSettingsWin);
+
+    window.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        saveSettings();
+      } else if (e.key === 'Escape') {
+        hideSettingsWin();
       }
     });
 
@@ -1124,12 +1712,8 @@
       if (window.__TAURI__ && window.__TAURI__.core && window.__TAURI__.core.invoke) {
         window.__TAURI__.core.invoke('get_cache_stats').then(stats => {
           const el = document.getElementById('cache-stats-desc');
-          if (el && stats) {
-            el.textContent = dict.cache_count(stats.count, stats.size_formatted);
-          }
-        }).catch(err => {
-          console.error('get_cache_stats failed', err);
-        });
+          if (el && stats) el.textContent = dict.cache_count(stats.count, stats.size_formatted);
+        }).catch(err => console.error('get_cache_stats failed', err));
       }
     }
 
@@ -1140,9 +1724,9 @@
       if (confirm(dict.confirm_clear_lyrics)) {
         if (window.__TAURI__ && window.__TAURI__.core && window.__TAURI__.core.invoke) {
           window.__TAURI__.core.invoke('clear_lyrics_cache').then(count => {
-            alert(dict.alert_clear_lyrics(count));
+            showToast(dict.alert_clear_lyrics(count));
             refreshCacheStats();
-          }).catch(e => alert('Error: ' + e));
+          }).catch(e => showToast('Error: ' + e));
         }
       }
     });
@@ -1152,9 +1736,9 @@
       if (confirm(dict.confirm_clear_all)) {
         if (window.__TAURI__ && window.__TAURI__.core && window.__TAURI__.core.invoke) {
           window.__TAURI__.core.invoke('clear_all_cache').then(count => {
-            alert(dict.alert_clear_all(count));
+            showToast(dict.alert_clear_all(count));
             refreshCacheStats();
-          }).catch(e => alert('Error: ' + e));
+          }).catch(e => showToast('Error: ' + e));
         }
       }
     });

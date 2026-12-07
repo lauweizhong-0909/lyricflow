@@ -97,6 +97,34 @@
     return trimmed;
   }
 
+  // ── Helper: Estimate sung duration for a line without word timestamps ────
+  function estimateLineSungDuration(line) {
+    if (!line) return 3.5;
+    if (Array.isArray(line.words) && line.words.length > 0) {
+      const lastWord = line.words[line.words.length - 1];
+      if (lastWord && typeof lastWord.end === 'number' && typeof line.time === 'number' && lastWord.end > line.time) {
+        return lastWord.end - line.time;
+      }
+    }
+    if (typeof line.endTime === 'number' && typeof line.time === 'number' && line.endTime > line.time) {
+      return line.endTime - line.time;
+    }
+    if (typeof line.duration === 'number' && line.duration > 0) {
+      return line.duration;
+    }
+    const text = (line.text || '').trim();
+    if (!text) return 3.0;
+    const cjkMatches = text.match(/[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7af]/g);
+    const cjkCount = cjkMatches ? cjkMatches.length : 0;
+    const latinWords = text
+      .replace(/[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7af]/g, ' ')
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean).length;
+    const est = cjkCount * 0.32 + latinWords * 0.42 + 0.6;
+    return Math.min(7.5, Math.max(2.5, est));
+  }
+
   // ── Gap / Instrumental Detection ──────────────────────────────────────────
   function detectAndInsertInstrumentals(lines, totalDuration = 0) {
     if (!Array.isArray(lines) || lines.length === 0) return lines;
@@ -119,6 +147,7 @@
       if (isInst) {
         obj.text = '♪';
         obj.isInstrumental = true;
+        obj.words = [];
       }
       cleaned.push(obj);
     }
@@ -126,13 +155,13 @@
     const result = [];
 
     // 2. Intro detection (silence before first sung line)
-    // Only insert intro note if there is at least 15.0s of genuine intro silence before the first line
+    // Insert intro ♪ only if there is at least 7.0s of genuine intro before the first sung line
     const firstSungIdx = cleaned.findIndex(l => !l.isInstrumental && typeof l.time === 'number');
     if (firstSungIdx !== -1) {
       const firstSung = cleaned[firstSungIdx];
       const alreadyHasIntro = cleaned.slice(0, firstSungIdx).some(l => l.isInstrumental);
-      if (!alreadyHasIntro && firstSung.time >= 15.0) {
-        const introEnd = Math.max(1.0, firstSung.time - 2.0);
+      if (!alreadyHasIntro && firstSung.time >= 7.0) {
+        const introEnd = Math.max(1.0, firstSung.time - 1.0);
         result.push({
           time: 0,
           endTime: introEnd,
@@ -150,15 +179,23 @@
 
       if (cur.isInstrumental) {
         const next = cleaned[i + 1];
-        if (next && typeof next.time === 'number') {
-          cur.endTime = next.time;
-          cur.duration = Math.max(1.0, next.time - cur.time);
+        if (next && typeof next.time === 'number' && typeof cur.time === 'number') {
+          const span = next.time - cur.time;
+          // Skip spurious tiny instrumental blips (< 2.5s) between sung lines
+          if (span < 2.5) continue;
+          cur.endTime = Math.max(cur.time + 1.0, next.time - 0.4);
+          cur.duration = cur.endTime - cur.time;
+        } else if (totalDuration > 0 && typeof cur.time === 'number' && totalDuration > cur.time) {
+          cur.endTime = totalDuration;
+          cur.duration = Math.max(1.0, totalDuration - cur.time);
         }
         result.push(cur);
         continue;
       }
 
       // Compute accurate sung end time of current line
+      const next = cleaned[i + 1];
+      const hasNextTime = next && typeof next.time === 'number' && typeof cur.time === 'number';
       let sungEnd = cur.time;
       const hasWords = Array.isArray(cur.words) && cur.words.length > 0;
       if (hasWords) {
@@ -172,6 +209,11 @@
         sungEnd = cur.time + cur.duration;
       }
 
+      // Clamp anomalous word end times so they never exceed the next line's start
+      if (hasNextTime && sungEnd > next.time) {
+        sungEnd = next.time;
+      }
+
       // Preserve full sung duration on the current line (never cut off words before singing finishes)
       if (sungEnd > cur.time) {
         cur.endTime = sungEnd;
@@ -181,41 +223,43 @@
       result.push(cur);
 
       // Check if an interlude break should be inserted before the next line
-      if (i < cleaned.length - 1) {
-        const next = cleaned[i + 1];
-        if (typeof cur.time === 'number' && typeof next.time === 'number') {
-          if (next.isInstrumental) continue;
+      if (hasNextTime && !next.isInstrumental) {
+        const rawGap = next.time - cur.time;
 
-          if (hasWords) {
-            // For word-by-word / character-by-character synced lyrics:
-            // Do NOT insert synthetic ♪ notes during ordinary verse transitions!
-            // Only genuine, very long instrumental breaks (>= 22.0s of pure silence) get an interlude note.
-            const silenceGap = next.time - sungEnd;
-            if (silenceGap >= 22.0) {
-              const interludeStart = sungEnd + 3.0; // Generous 3.0s margin so vocal tail is never cut off
-              const interludeEnd = Math.max(interludeStart + 1.0, next.time - 2.0);
+        if (hasWords && sungEnd > cur.time) {
+          // Word-synced lyrics (KRC / TTML / YRC): exact end time is known.
+          // Require >= 11.0s of pure silence after last word, with a generous 2.0s vocal tail buffer
+          // so held notes / vibrato / slight offsets are NEVER cut off as an instrumental break.
+          const silenceGap = next.time - sungEnd;
+          if (silenceGap >= 11.0) {
+            const interludeStart = sungEnd + 2.0;
+            const interludeEnd = next.time - 1.2;
+            if (interludeEnd - interludeStart >= 6.0) {
               result.push({
                 time: interludeStart,
                 endTime: interludeEnd,
-                duration: Math.max(1.0, interludeEnd - interludeStart),
+                duration: interludeEnd - interludeStart,
                 text: '♪',
                 isInstrumental: true,
                 words: []
               });
             }
-          } else {
-            // For standard line-level LRC without word timestamps:
-            const rawGap = next.time - cur.time;
-            if (rawGap >= 25.0) {
-              const sungHoldTime = Math.min(rawGap - 8.0, Math.max(8.0, rawGap * 0.45));
-              const interludeStart = cur.time + sungHoldTime;
-              const interludeEnd = Math.max(interludeStart + 1.0, next.time - 2.0);
-              cur.duration = sungHoldTime;
+          }
+        } else {
+          // Line-level LRC without word timestamps: be conservative so slow/held vocal lines
+          // are NEVER interrupted mid-singing. Only insert ♪ for genuine long breaks (>= 16.0s).
+          if (rawGap >= 16.0) {
+            const estDur = estimateLineSungDuration(cur);
+            const safeHold = Math.min(10.0, Math.max(6.5, estDur + 2.5));
+            const interludeStart = cur.time + safeHold;
+            const interludeEnd = next.time - 1.2;
+            if (interludeEnd - interludeStart >= 5.5) {
+              cur.duration = safeHold;
               cur.endTime = interludeStart;
               result.push({
                 time: interludeStart,
                 endTime: interludeEnd,
-                duration: Math.max(1.0, interludeEnd - interludeStart),
+                duration: interludeEnd - interludeStart,
                 text: '♪',
                 isInstrumental: true,
                 words: []
@@ -228,24 +272,23 @@
 
     // 4. Outro detection
     const last = result[result.length - 1];
-    if (last && typeof last.time === 'number' && totalDuration > 0) {
-      let lastSingingEnd = last.time + 5.0;
-      if (Array.isArray(last.words) && last.words.length > 0) {
-        const lastW = last.words[last.words.length - 1];
-        if (lastW && typeof lastW.end === 'number') lastSingingEnd = lastW.end;
-      } else if (typeof last.endTime === 'number' && last.endTime > last.time) {
-        lastSingingEnd = last.endTime;
-      }
-      if (totalDuration > lastSingingEnd + 10.0 && !last.isInstrumental) {
-        const outroStart = lastSingingEnd + 0.6;
-        result.push({
-          time: outroStart,
-          endTime: totalDuration,
-          duration: Math.max(1.0, totalDuration - outroStart),
-          text: '♪',
-          isInstrumental: true,
-          words: []
-        });
+    if (last && typeof last.time === 'number' && totalDuration > 0 && !last.isInstrumental) {
+      const hasLastWords = Array.isArray(last.words) && last.words.length > 0;
+      const lastSingingEnd = hasLastWords
+        ? (last.time + estimateLineSungDuration(last))
+        : (last.time + Math.min(10.0, Math.max(7.0, estimateLineSungDuration(last) + 2.5)));
+      if (totalDuration - lastSingingEnd >= 10.0) {
+        const outroStart = lastSingingEnd + 2.0;
+        if (totalDuration - outroStart >= 5.0) {
+          result.push({
+            time: outroStart,
+            endTime: totalDuration,
+            duration: totalDuration - outroStart,
+            text: '♪',
+            isInstrumental: true,
+            words: []
+          });
+        }
       }
     }
 
@@ -256,7 +299,7 @@
       const prev = finalLines[finalLines.length - 1];
       if (line.isInstrumental && prev && prev.isInstrumental) {
         prev.endTime = Math.max(prev.endTime || 0, line.endTime || (line.time + (line.duration || 4.0)));
-        prev.duration = prev.endTime - prev.time;
+        prev.duration = Math.max(1.0, prev.endTime - prev.time);
       } else {
         finalLines.push(line);
       }

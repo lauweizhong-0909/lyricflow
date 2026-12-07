@@ -607,19 +607,6 @@ pub fn start_cdp_poller(
     tauri::async_runtime::spawn(async move {
         let client = reqwest::Client::new();
         loop {
-            // Determine ports according to runtime_mode
-            let current_mode = {
-                let state = app_handle.state::<crate::AppState>();
-                state.runtime_mode.read().map(|m| m.clone()).unwrap_or_else(|_| "dynamic".to_string())
-            };
-
-            // In Chrome mode, or Dynamic mode when Chrome is running, SMTC handles Chrome.
-            // CDP poller must NOT poll port 9222 or emit disconnected events!
-            if current_mode == "chrome" || (current_mode == "dynamic" && crate::is_chrome_process_running()) {
-                tokio::time::sleep(Duration::from_millis(1000)).await;
-                continue;
-            }
-
             // Standalone internal window uses port 9223
             let ports: Vec<u16> = vec![9223];
 
@@ -2056,7 +2043,6 @@ async fn run_cdp_session(
     let current_isrc = Arc::new(Mutex::new(Option::<String>::None));
     let current_duration = Arc::new(Mutex::new(Option::<f64>::None));
     let mut empty_eval_count: usize = 0;
-    let mut check_counter: u64 = 0;
     let lrc_lines = Arc::new(Mutex::new(Vec::<LrcLine>::new()));
     let is_fetching = Arc::new(AtomicBool::new(false));
     let skipped_netease = Arc::new(Mutex::new(Vec::<i64>::new()));
@@ -2267,30 +2253,6 @@ async fn run_cdp_session(
                 }
             }
             _ = poll_interval.tick() => {
-                check_counter += 1;
-                if check_counter % 8 == 0 {
-                    let state = app_handle.state::<crate::AppState>();
-                    let current_m = state.runtime_mode.read().map(|m| m.clone()).unwrap_or_default();
-                    if current_port == 9223 {
-                        let chrome_active = crate::is_chrome_9222_alive().await || crate::is_chrome_process_running();
-                        if current_m == "chrome" || (current_m == "dynamic" && chrome_active) {
-                            println!("[CDP] Mode is '{}' and Chrome is active -> switching from standalone 9223 to Chrome!", current_m);
-                            if current_m == "dynamic" {
-                                crate::hide_player_window_internal(&app_handle);
-                                if !crate::is_chrome_9222_alive().await {
-                                    crate::launch_chrome_debug_with_restore();
-                                }
-                            }
-                            break;
-                        }
-                    } else if current_port == 9222 {
-                        if current_m == "standalone" {
-                            println!("[CDP] Mode switched to standalone -> disconnecting Chrome 9222!");
-                            break;
-                        }
-                    }
-                }
-
                 let eval_msg = serde_json::json!({
                     "id": CDP_ID.fetch_add(1, Ordering::SeqCst),
                     "method": "Runtime.evaluate",

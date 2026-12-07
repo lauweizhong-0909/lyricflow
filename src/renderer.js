@@ -385,14 +385,15 @@ function updateWordStates(playbackSec) {
     });
   }
 
-  // Apple Music 绝招：下一行在开唱前 1 秒平滑预热对焦（从模糊渐渐变清晰）
+  // Apple Music 绝招：下一行在开唱前平滑预热对焦（间奏结束前 1.5s，普通换句前 1.05s）
   const nextIdx = currentActiveIndex + 1;
   if (nextIdx < currentLines.length) {
     const nextLine = currentLines[nextIdx];
     const nextStart = (typeof nextLine?.time === 'number') ? nextLine.time : null;
     const nextEl = lyricsScroller.querySelector(`.lyric-line[data-index="${nextIdx}"]`);
     if (nextEl) {
-      if (nextStart !== null && typeof playbackSec === 'number' && (nextStart - playbackSec) <= 1.05 && (nextStart - playbackSec) >= -0.1) {
+      const preFocusLead = (line && line.isInstrumental) ? 1.5 : 1.05;
+      if (nextStart !== null && typeof playbackSec === 'number' && (nextStart - playbackSec) <= preFocusLead && (nextStart - playbackSec) >= -0.1) {
         if (!nextEl.classList.contains('pre-focus')) nextEl.classList.add('pre-focus');
       } else {
         if (nextEl.classList.contains('pre-focus')) nextEl.classList.remove('pre-focus');
@@ -505,21 +506,15 @@ function startWordAnimationLoop() {
       }
 
       // 间奏静默与 Apple Music 丝滑退场：
-      // 当当前行唱完且距离下一句开唱存在较长间奏间隔（> 5.0s）时，当前行平滑退场至 past，屏幕进入纯粹间奏状态
+      // 仅对拥有精准逐字结束时间的歌词生效，避免逐行 LRC 在演唱长音时被提前退场
       if (currentActiveIndex >= 0 && currentActiveIndex < currentLines.length) {
         const curLine = currentLines[currentActiveIndex];
-        if (curLine && !curLine.isInstrumental) {
-          let lineEnd = null;
-          if (Array.isArray(curLine.words) && curLine.words.length > 0) {
-            lineEnd = curLine.words[curLine.words.length - 1].end;
-          } else if (typeof curLine.time === 'number') {
-            lineEnd = curLine.time + ((typeof curLine.duration === 'number' && curLine.duration > 0) ? curLine.duration : 3.8);
-          }
-
-          if (lineEnd !== null && estimatedSec > (lineEnd + 2.5)) {
-            const nextLine = currentLines[currentActiveIndex + 1];
+        const nextLine = currentLines[currentActiveIndex + 1];
+        if (curLine && !curLine.isInstrumental && (!nextLine || !nextLine.isInstrumental) && Array.isArray(curLine.words) && curLine.words.length > 0) {
+          const lineEnd = curLine.words[curLine.words.length - 1].end;
+          if (typeof lineEnd === 'number' && estimatedSec > (lineEnd + 2.5)) {
             const nextStart = (typeof nextLine?.time === 'number') ? nextLine.time : null;
-            if (nextStart !== null && (nextStart - estimatedSec) > 20.0) {
+            if (nextStart !== null && (nextStart - estimatedSec) > 4.0) {
               const activeEl = lyricsScroller.querySelector(`.lyric-line[data-index="${currentActiveIndex}"]`);
               if (activeEl && activeEl.classList.contains('active')) {
                 activeEl.classList.remove('active', 'future');
@@ -533,7 +528,11 @@ function startWordAnimationLoop() {
     }
 
     updateWordStates(estimatedSec);
-    wordAnimationRaf = requestAnimationFrame(tick);
+    if (isCurrentlyPlaying && Array.isArray(currentLines) && currentLines.length > 0) {
+      wordAnimationRaf = requestAnimationFrame(tick);
+    } else {
+      wordAnimationRaf = null;
+    }
   }
   wordAnimationRaf = requestAnimationFrame(tick);
 }
@@ -1593,7 +1592,7 @@ function restartTitleMarquee() {
     if (itemWidth <= containerWidth + 2) {
       if (gap) gap.style.display = 'none';
       if (seg2) seg2.style.display = 'none';
-      miniTitle.style.justifyContent = (displayMode === 'p3r') ? 'flex-start' : 'center';
+      miniTitle.style.justifyContent = (isFullscreen && displayMode !== 'p3r') ? 'center' : 'flex-start';
       track.style.transform = 'translateX(0px)';
       return;
     }
@@ -1873,6 +1872,7 @@ window.electronAPI.onLyricsUpdate((_, payload) => {
     lastKnownPlaybackSec = payload.currentSec;
     lastPlaybackUpdateTimestamp = performance.now();
   }
+  startWordAnimationLoop();
 
   // Determine current active index:
   // If lines have numeric timestamps (Netease, TTML, LRCLIB), calculate accurately based on playbackSec
@@ -1922,6 +1922,10 @@ window.electronAPI.onLyricsUpdate((_, payload) => {
     document.body.classList.toggle('is-playing', isCurrentlyPlaying);
     const appEl = document.getElementById('app');
     if (appEl) appEl.classList.toggle('is-playing', isCurrentlyPlaying);
+    if (isCurrentlyPlaying) {
+      lastPlaybackUpdateTimestamp = performance.now();
+      startWordAnimationLoop();
+    }
     if (miniPlayBtn) {
       const playIcon = miniPlayBtn.querySelector('.icon-play');
       const pauseIcon = miniPlayBtn.querySelector('.icon-pause');
@@ -1980,9 +1984,12 @@ function applyBgStyle(style) {
   }
 }
 
+let hasAppliedInitialDisplayMode = false;
+
 function syncAllSettings() {
   const savedMode = localStorage.getItem('lyrics-display-mode') || (localStorage.getItem('lyrics-mini-player') === 'true' ? 'album' : 'pure');
-  if (savedMode && savedMode !== displayMode) {
+  if (savedMode && (!hasAppliedInitialDisplayMode || savedMode !== displayMode)) {
+    hasAppliedInitialDisplayMode = true;
     setDisplayMode(savedMode, false);
   }
 

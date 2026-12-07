@@ -2,7 +2,6 @@ mod cdp;
 mod luminance;
 mod netease;
 mod webhook;
-mod smtc;
 pub mod kugou;
 pub mod better_lyrics;
 pub mod lang;
@@ -29,19 +28,18 @@ pub struct AppState {
     pub http_client: reqwest::Client,
     pub lyrics_offset: AtomicI64,
     pub lyric_cmd_tx: tokio::sync::mpsc::UnboundedSender<cdp::LyricCommand>,
-    pub smtc_cmd_tx: tokio::sync::mpsc::UnboundedSender<cdp::LyricCommand>,
     pub gemini_api_key: std::sync::RwLock<String>,
     pub nvidia_api_key: std::sync::RwLock<String>,
     pub ai_priority: std::sync::RwLock<String>,
     pub interactive_rects: std::sync::RwLock<Vec<RectDto>>,
     pub is_cursor_interactive: AtomicBool,
+    pub hittest_notify: std::sync::Arc<tokio::sync::Notify>,
     pub runtime_mode: std::sync::RwLock<String>,
 }
 
 impl AppState {
     pub fn dispatch_command(&self, cmd: cdp::LyricCommand) {
-        let _ = self.lyric_cmd_tx.send(cmd.clone());
-        let _ = self.smtc_cmd_tx.send(cmd);
+        let _ = self.lyric_cmd_tx.send(cmd);
     }
 }
 
@@ -56,6 +54,9 @@ fn set_interactive_rects(state: State<AppState>, rects: Vec<RectDto>) {
 fn set_click_through(window: WebviewWindow, state: State<AppState>, enabled: bool) -> bool {
     state.click_through.store(enabled, Ordering::SeqCst);
     state.is_cursor_interactive.store(false, Ordering::SeqCst);
+    if enabled {
+        state.hittest_notify.notify_one();
+    }
     let _ = window.set_ignore_cursor_events(enabled);
     if !enabled {
         let win_clone = window.clone();
@@ -114,6 +115,7 @@ fn get_lan_ip() -> String {
 
 pub fn show_player_window_internal(app_handle: &tauri::AppHandle) {
     if let Some(yt_win) = app_handle.get_webview_window("ytmusic") {
+        let _ = yt_win.set_always_on_top(false);
         let _ = yt_win.unminimize();
         let _ = yt_win.show();
         let _ = yt_win.set_focus();
@@ -172,7 +174,6 @@ fn adjust_lyrics_offset(app: AppHandle, state: State<AppState>, delta_ms: i64) -
 // Aspect ratio of the small window: 531 / 408 ≈ 1.3015
 const BASE_REF_W: f64 = 531.0;
 const BASE_REF_H: f64 = 408.0;
-const BASE_REF_SCREEN_W: f64 = 1920.0;
 const BASE_REF_SCREEN_H: f64 = 1080.0;
 
 fn calculate_dynamic_min_size(mon: &tauri::Monitor) -> (u32, u32) {
@@ -375,8 +376,8 @@ fn open_settings_window(app_handle: AppHandle) {
             tauri::WebviewUrl::App("settings.html".into()),
         )
         .title("Lyrics Overlay - 设置")
-        .inner_size(520.0, 720.0)
-        .min_inner_size(440.0, 500.0)
+        .inner_size(760.0, 620.0)
+        .min_inner_size(640.0, 500.0)
         .resizable(true)
         .decorations(true)
         .always_on_top(true)
@@ -415,7 +416,7 @@ impl Default for LauncherConfig {
     fn default() -> Self {
         Self {
             show_on_startup: true,
-            runtime_mode: "dynamic".to_string(),
+            runtime_mode: "standalone".to_string(),
             platform: "ytmusic".to_string(),
         }
     }
@@ -432,7 +433,8 @@ fn get_launcher_config_path() -> Option<std::path::PathBuf> {
 fn load_launcher_config() -> LauncherConfig {
     if let Some(path) = get_launcher_config_path() {
         if let Ok(content) = std::fs::read_to_string(&path) {
-            if let Ok(cfg) = serde_json::from_str::<LauncherConfig>(&content) {
+            if let Ok(mut cfg) = serde_json::from_str::<LauncherConfig>(&content) {
+                cfg.runtime_mode = "standalone".to_string();
                 return cfg;
             }
         }
@@ -451,190 +453,6 @@ fn save_launcher_config(cfg: &LauncherConfig) {
     }
 }
 
-pub async fn is_chrome_9222_alive() -> bool {
-    let client = reqwest::Client::builder()
-        .timeout(std::time::Duration::from_millis(350))
-        .build()
-        .unwrap_or_default();
-    if let Ok(resp) = client.get("http://127.0.0.1:9222/json/version").send().await {
-        if let Ok(text) = resp.text().await {
-            // Must be genuine Chrome, not Edge or WebView2
-            return text.contains("Chrome/") && !text.contains("Edg/");
-        }
-    }
-    false
-}
-
-#[cfg(target_os = "windows")]
-pub fn is_chrome_process_running() -> bool {
-    use std::collections::HashSet;
-    use windows::Win32::System::Diagnostics::ToolHelp::{
-        CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W, TH32CS_SNAPPROCESS,
-    };
-    use windows::Win32::UI::WindowsAndMessaging::{
-        EnumWindows, GetWindowThreadProcessId, IsWindowVisible, GetWindowTextLengthW,
-    };
-    use windows::Win32::Foundation::{BOOL, HWND, LPARAM};
-
-    let mut chrome_pids = HashSet::new();
-    unsafe {
-        if let Ok(snapshot) = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) {
-            let mut entry = PROCESSENTRY32W::default();
-            entry.dwSize = std::mem::size_of::<PROCESSENTRY32W>() as u32;
-            if Process32FirstW(snapshot, &mut entry).is_ok() {
-                loop {
-                    let name = String::from_utf16_lossy(&entry.szExeFile);
-                    let trimmed = name.trim_matches('\0').to_lowercase();
-                    if trimmed == "chrome.exe" {
-                        chrome_pids.insert(entry.th32ProcessID);
-                    }
-                    if Process32NextW(snapshot, &mut entry).is_err() {
-                        break;
-                    }
-                }
-            }
-            let _ = windows::Win32::Foundation::CloseHandle(snapshot);
-        }
-    }
-
-    if chrome_pids.is_empty() {
-        return false;
-    }
-
-    struct EnumContext<'a> {
-        pids: &'a HashSet<u32>,
-        found: bool,
-    }
-
-    unsafe extern "system" fn enum_win(hwnd: HWND, lparam: LPARAM) -> BOOL {
-        let ctx = &mut *(lparam.0 as *mut EnumContext);
-        if IsWindowVisible(hwnd).as_bool() && GetWindowTextLengthW(hwnd) > 0 {
-            let mut pid = 0u32;
-            GetWindowThreadProcessId(hwnd, Some(&mut pid));
-            if ctx.pids.contains(&pid) {
-                ctx.found = true;
-                return BOOL(0); // Visible active Chrome window found!
-            }
-        }
-        BOOL(1)
-    }
-
-    let mut ctx = EnumContext {
-        pids: &chrome_pids,
-        found: false,
-    };
-
-    unsafe {
-        let _ = EnumWindows(Some(enum_win), LPARAM(&mut ctx as *mut EnumContext as isize));
-    }
-
-    ctx.found
-}
-
-#[cfg(not(target_os = "windows"))]
-pub fn is_chrome_process_running() -> bool {
-    false
-}
-
-pub fn launch_chrome_debug_with_restore() {
-    tokio::task::spawn_blocking(|| {
-        #[cfg(target_os = "windows")]
-        {
-            // Plan C: Gracefully close existing Chrome before launching debug instance
-            let _ = std::process::Command::new("powershell")
-                .args(["-NoProfile", "-Command", "Get-Process -Name chrome -ErrorAction SilentlyContinue | ForEach-Object { $_.CloseMainWindow() | Out-Null }; Start-Sleep -Milliseconds 600; Stop-Process -Name chrome -Force -ErrorAction SilentlyContinue"])
-                .output();
-
-            // Plan A: Sanitize crash flags in the user's real Chrome profile Preferences
-            if let Ok(local_app_data) = std::env::var("LOCALAPPDATA") {
-                let prefs_path = std::path::PathBuf::from(&local_app_data)
-                    .join("Google")
-                    .join("Chrome")
-                    .join("User Data")
-                    .join("Default")
-                    .join("Preferences");
-                if prefs_path.exists() {
-                    if let Ok(content) = std::fs::read_to_string(&prefs_path) {
-                        if let (Ok(re_exit), Ok(re_clean)) = (
-                            regex::Regex::new(r#""exit_type"\s*:\s*"[^"]+""#),
-                            regex::Regex::new(r#""exited_cleanly"\s*:\s*false"#),
-                        ) {
-                            let cleaned = re_exit.replace_all(&content, r#""exit_type":"Normal""#);
-                            let cleaned = re_clean.replace_all(&cleaned, r#""exited_cleanly":true"#);
-                            let _ = std::fs::write(&prefs_path, cleaned.as_bytes());
-                        }
-                    }
-                }
-            }
-
-            // Find Chrome binary
-            let candidates = [
-                r"C:\Program Files\Google\Chrome\Application\chrome.exe",
-                r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
-            ];
-            let mut chrome_bin = None;
-            for c in candidates {
-                if std::path::Path::new(c).exists() {
-                    chrome_bin = Some(c.to_string());
-                    break;
-                }
-            }
-            if chrome_bin.is_none() {
-                if let Ok(local_app_data) = std::env::var("LOCALAPPDATA") {
-                    let p = std::path::PathBuf::from(local_app_data)
-                        .join(r"Google\Chrome\Application\chrome.exe");
-                    if p.exists() {
-                        chrome_bin = Some(p.to_string_lossy().to_string());
-                    }
-                }
-            }
-
-            if let Some(bin) = chrome_bin {
-                // Launch user's real Chrome profile with debugging and auto-restored session
-                let _ = std::process::Command::new(bin)
-                    .args([
-                        "--remote-debugging-port=9222",
-                        "--restore-last-session",
-                        "--hide-crash-restore-bubble",
-                        "https://music.youtube.com",
-                    ])
-                    .spawn();
-            }
-        }
-    });
-}
-
-pub fn launch_normal_chrome() {
-    tokio::task::spawn_blocking(|| {
-        let candidates = [
-            r"C:\Program Files\Google\Chrome\Application\chrome.exe",
-            r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
-        ];
-        let mut chrome_bin = None;
-        for c in candidates {
-            if std::path::Path::new(c).exists() {
-                chrome_bin = Some(c.to_string());
-                break;
-            }
-        }
-        if chrome_bin.is_none() {
-            if let Ok(local_app_data) = std::env::var("LOCALAPPDATA") {
-                let p = std::path::PathBuf::from(local_app_data)
-                    .join(r"Google\Chrome\Application\chrome.exe");
-                if p.exists() {
-                    chrome_bin = Some(p.to_string_lossy().to_string());
-                }
-            }
-        }
-
-        if let Some(bin) = chrome_bin {
-            let _ = std::process::Command::new(bin)
-                .arg("https://music.youtube.com")
-                .spawn();
-        }
-    });
-}
-
 pub fn apply_runtime_mode(app: AppHandle, mode: String) {
     let mode_str = mode.clone();
     let app_clone = app.clone();
@@ -649,30 +467,9 @@ pub fn apply_runtime_mode(app: AppHandle, mode: String) {
 
     tauri::async_runtime::spawn(async move {
         match mode_str.as_str() {
-            "chrome" => {
-                println!("[Mode] Applying CHROME mode (via Windows SMTC)...");
-                hide_player_window_internal(&app_clone);
-                if !is_chrome_process_running() {
-                    println!("[Mode] Chrome not currently running, launching normal Chrome...");
-                    launch_normal_chrome();
-                }
-            }
-            "standalone" => {
+            "standalone" | _ => {
                 println!("[Mode] Applying STANDALONE mode: showing internal YouTube Music window...");
                 show_player_window_internal(&app_clone);
-            }
-            "dynamic" | _ => {
-                println!("[Mode] Applying DYNAMIC mode...");
-                let proc_running = is_chrome_process_running();
-                println!("[Mode] Dynamic check: proc_running={}", proc_running);
-
-                if proc_running {
-                    println!("[Mode] Dynamic: Active Chrome detected! Using Chrome via Windows SMTC and keeping standalone window hidden.");
-                    hide_player_window_internal(&app_clone);
-                } else {
-                    println!("[Mode] Dynamic: No Chrome detected. Showing standalone YouTube Music window.");
-                    show_player_window_internal(&app_clone);
-                }
             }
         }
 
@@ -697,8 +494,8 @@ fn open_launcher_window(app_handle: AppHandle) {
             tauri::WebviewUrl::App("launcher.html".into()),
         )
         .title("YouTube Music Lyrics Overlay - 启动中枢")
-        .inner_size(680.0, 560.0)
-        .min_inner_size(620.0, 500.0)
+        .inner_size(680.0, 440.0)
+        .min_inner_size(620.0, 400.0)
         .center()
         .resizable(false)
         .decorations(false)
@@ -925,7 +722,7 @@ fn save_window_bounds(win: &WebviewWindow) {
 
 pub fn run() {
     let (lyric_cmd_tx, lyric_cmd_rx) = tokio::sync::mpsc::unbounded_channel::<cdp::LyricCommand>();
-    let (smtc_cmd_tx, smtc_cmd_rx) = tokio::sync::mpsc::unbounded_channel::<cdp::LyricCommand>();
+    let hittest_notify = std::sync::Arc::new(tokio::sync::Notify::new());
 
     tauri::Builder::default()
         .plugin(
@@ -996,13 +793,13 @@ pub fn run() {
                 http_client: reqwest::Client::new(),
                 lyrics_offset: AtomicI64::new(0),
                 lyric_cmd_tx,
-                smtc_cmd_tx,
                 gemini_api_key: std::sync::RwLock::new(initial_gemini_key),
                 nvidia_api_key: std::sync::RwLock::new(initial_nvidia_key),
                 ai_priority: std::sync::RwLock::new(initial_ai_priority),
                 interactive_rects: std::sync::RwLock::new(Vec::new()),
                 is_cursor_interactive: AtomicBool::new(false),
-                runtime_mode: std::sync::RwLock::new("dynamic".to_string()),
+                hittest_notify: hittest_notify.clone(),
+                runtime_mode: std::sync::RwLock::new("standalone".to_string()),
             }
         })
         .invoke_handler(tauri::generate_handler![
@@ -1229,25 +1026,35 @@ pub fn run() {
             // Background Webhook Server (Port 51713)
             webhook::start_webhook_server(app.handle().clone(), 51713);
 
-            // Windows System Media Transport Controls (SMTC) Poller
-            smtc::start_smtc_poller(app.handle().clone(), smtc_cmd_rx);
-
-            // Chrome Remote Debugging Poller (Port 9222)
+            // Standalone WebView2 Remote Debugging Poller (Port 9223)
             cdp::start_cdp_poller(app.handle().clone(), lyric_cmd_rx);
 
             // Background cursor hit-test task for click-through mode element interactivity
             let app_handle_for_hittest = app.handle().clone();
+            let hittest_notify_task = app.state::<AppState>().hittest_notify.clone();
             tokio::spawn(async move {
                 let mut interval = tokio::time::interval(std::time::Duration::from_millis(25));
+                interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
                 loop {
-                    interval.tick().await;
-                    if let Some(win) = app_handle_for_hittest.get_webview_window("main") {
+                    let is_locked = {
                         let state = app_handle_for_hittest.state::<AppState>();
-                        let is_locked = state.click_through.load(Ordering::SeqCst);
-                        if !is_locked {
+                        state.click_through.load(Ordering::SeqCst)
+                    };
+                    if !is_locked {
+                        if let Some(win) = app_handle_for_hittest.get_webview_window("main") {
+                            let state = app_handle_for_hittest.state::<AppState>();
                             if state.is_cursor_interactive.swap(false, Ordering::SeqCst) {
                                 let _ = win.set_ignore_cursor_events(false);
                             }
+                        }
+                        hittest_notify_task.notified().await;
+                        continue;
+                    }
+
+                    interval.tick().await;
+                    if let Some(win) = app_handle_for_hittest.get_webview_window("main") {
+                        let state = app_handle_for_hittest.state::<AppState>();
+                        if !state.click_through.load(Ordering::SeqCst) {
                             continue;
                         }
 
