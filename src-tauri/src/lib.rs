@@ -375,7 +375,7 @@ fn open_settings_window(app_handle: AppHandle) {
             "settings",
             tauri::WebviewUrl::App("settings.html".into()),
         )
-        .title("Lyrics Overlay - 设置")
+        .title("LyricFlow - 设置")
         .inner_size(760.0, 620.0)
         .min_inner_size(640.0, 500.0)
         .resizable(true)
@@ -493,7 +493,7 @@ fn open_launcher_window(app_handle: AppHandle) {
             "launcher",
             tauri::WebviewUrl::App("launcher.html".into()),
         )
-        .title("YouTube Music Lyrics Overlay - 启动中枢")
+        .title("LyricFlow - 启动中枢")
         .inner_size(680.0, 440.0)
         .min_inner_size(620.0, 400.0)
         .center()
@@ -980,7 +980,7 @@ pub fn run() {
             let menu = Menu::with_items(app, &[&launcher_item, &player_item, &unlock_item, &lock_item, &exit_item])?;
 
             let _tray = TrayIconBuilder::new()
-                .tooltip("YouTube Music Lyrics Overlay")
+                .tooltip("LyricFlow")
                 .menu(&menu)
                 .on_menu_event(|app, event| match event.id.as_ref() {
                     "launcher" => {

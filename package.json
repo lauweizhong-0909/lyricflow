@@ -1,5 +1,5 @@
 {
-  "name": "youtube-music-lyrics-overlay-tauri",
+  "name": "lyricflow",
   "version": "0.1.0",
   "description": "Tauri-based ultralight overlay for YouTube Music lyrics with transparent always-on-top window and click-through support.",
   "scripts": {

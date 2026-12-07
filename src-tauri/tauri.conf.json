@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "YouTube Music Lyrics Overlay",
+  "productName": "LyricFlow",
   "version": "0.1.0",
-  "identifier": "com.youtubelyrics.overlay",
+  "identifier": "com.lyricflow.overlay",
   "build": {
     "frontendDist": "../src"
   },
@@ -11,7 +11,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "YouTube Music Lyrics Overlay",
+        "title": "LyricFlow",
         "url": "index.html",
         "width": 531,
         "height": 408,
@@ -44,7 +44,7 @@
       },
       {
         "label": "settings",
-        "title": "Lyrics Overlay - 设置",
+        "title": "LyricFlow - 设置",
         "url": "settings.html",
         "width": 760,
         "height": 620,
@@ -58,7 +58,7 @@
       },
       {
         "label": "share",
-        "title": "Lyrics Overlay - 共享副屏",
+        "title": "LyricFlow - 共享副屏",
         "url": "share.html",
         "width": 480,
         "height": 680,
@@ -72,7 +72,7 @@
       },
       {
         "label": "launcher",
-        "title": "YouTube Music Lyrics Overlay - 启动中枢",
+        "title": "LyricFlow - 启动中枢",
         "url": "launcher.html",
         "width": 680,
         "height": 440,

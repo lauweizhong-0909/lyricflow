@@ -1,5 +1,5 @@
 [package]
-name = "youtube-music-lyrics-overlay"
+name = "lyricflow"
 version = "0.1.0"
 description = "Tauri overlay for YouTube Music lyrics with transparent always-on-top window and click-through support."
 authors = ["Lau Wei Zhong"]

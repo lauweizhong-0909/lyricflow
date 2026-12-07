@@ -1,4 +1,4 @@
-# 🎵 YouTube Music Lyrics Overlay (Tauri v2 Edition)
+# 🎵 LyricFlow
 
 ⚡ **极致轻量、超低资源占用、毛玻璃质感（Glassmorphism）与多主题的桌面音乐歌词悬浮窗**。基于 **Tauri v2 + Rust + Web 技术栈** 重构，专为 YouTube Music 打造。
 
@@ -109,7 +109,7 @@ npm run dev
 npm run build
 ```
 编译生成的超轻量单文件 `.exe` 将位于：
-`src-tauri/target/release/youtube-music-lyrics-overlay.exe`
+`src-tauri/target/release/lyricflow.exe`
 
 ---
 

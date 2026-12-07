@@ -14,9 +14,9 @@ async fn main() {
         SetLastError(WIN32_ERROR(0));
         let handle = CreateMutexW(None, true, w!("Local\\YouTubeMusicLyricsOverlaySingleInstance_v2"));
         if handle.is_ok() && GetLastError() == ERROR_ALREADY_EXISTS {
-            let mut hwnd = FindWindowW(None, w!("Lyrics Overlay")).ok();
+            let mut hwnd = FindWindowW(None, w!("LyricFlow")).ok();
             if hwnd.is_none() || hwnd.map(|h| h.0 as usize).unwrap_or(0) == 0 {
-                hwnd = FindWindowW(None, w!("YouTube Music Lyrics Overlay")).ok();
+                hwnd = FindWindowW(None, w!("Lyrics Overlay")).ok();
             }
             if let Some(h) = hwnd {
                 if h.0 as usize != 0 {
@@ -45,5 +45,5 @@ async fn main() {
 
     std::env::set_var("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", browser_flags);
 
-    youtube_music_lyrics_overlay::run();
+    lyricflow::run();
 }
