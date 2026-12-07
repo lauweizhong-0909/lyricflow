@@ -848,6 +848,7 @@
         localStorage.setItem('app-language', nextLang);
         localStorage.setItem('lyrics-settings-updated', Date.now().toString());
         applyLauncherLanguage(nextLang);
+        tauriInvoke('set_app_language', { lang: nextLang });
       });
     }
 
@@ -957,6 +958,15 @@
         initUI();
       }
     });
+    window.addEventListener('focus', initUI);
+    if (window.__TAURI__ && window.__TAURI__.event && window.__TAURI__.event.listen) {
+      window.__TAURI__.event.listen('sync-app-language', (ev) => {
+        if (ev && typeof ev.payload === 'string') {
+          localStorage.setItem('app-language', ev.payload);
+          applyLauncherLanguage(ev.payload);
+        }
+      });
+    }
 
     window.addEventListener('DOMContentLoaded', initUI);
   </script>

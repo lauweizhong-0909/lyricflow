@@ -550,6 +550,11 @@ fn sync_translation_settings(app_handle: AppHandle, enabled: bool, lang: String)
 }
 
 #[tauri::command]
+fn set_app_language(app_handle: AppHandle, lang: String) {
+    let _ = app_handle.emit("sync-app-language", lang);
+}
+
+#[tauri::command]
 fn set_display_mode(app_handle: AppHandle, mode: String) {
     let _ = app_handle.emit("sync-display-mode", mode);
 }
@@ -842,6 +847,7 @@ pub fn run() {
             set_launcher_show_on_startup,
             launch_app_with_mode,
             sync_translation_settings,
+            set_app_language,
             set_display_mode
         ])
         .on_window_event(|window, event| {

@@ -1659,7 +1659,13 @@
       if (langSelect) {
         langSelect.value = currentLang;
         langSelect.addEventListener('change', (e) => {
-          applyLanguage(e.target.value);
+          const nextLang = e.target.value;
+          localStorage.setItem('app-language', nextLang);
+          localStorage.setItem('lyrics-settings-updated', Date.now().toString());
+          applyLanguage(nextLang);
+          if (window.__TAURI__ && window.__TAURI__.core && window.__TAURI__.core.invoke) {
+            window.__TAURI__.core.invoke('set_app_language', { lang: nextLang }).catch(() => {});
+          }
           markDirty();
         });
       }
@@ -1839,6 +1845,7 @@
       localStorage.setItem('lyrics-settings-updated', Date.now().toString());
 
       if (window.__TAURI__ && window.__TAURI__.core && window.__TAURI__.core.invoke) {
+        window.__TAURI__.core.invoke('set_app_language', { lang: selectedLang }).catch(() => {});
         window.__TAURI__.core.invoke('set_nvidia_api_key', { key: nvidiaKey }).catch(() => {});
         window.__TAURI__.core.invoke('set_gemini_api_key', { key: geminiKey }).catch(() => {});
         window.__TAURI__.core.invoke('set_ai_priority', { priority: aiPriority }).catch(() => {});
@@ -1902,6 +1909,37 @@
       launcherBtn.addEventListener('click', () => {
         if (window.__TAURI__ && window.__TAURI__.core && window.__TAURI__.core.invoke) {
           window.__TAURI__.core.invoke('open_launcher_window');
+        }
+      });
+    }
+
+    // Keep settings window synced when Launcher changes language, theme, or translation
+    function syncExternalUpdates() {
+      const latestLang = localStorage.getItem('app-language') || 'zh';
+      if (latestLang !== currentLang) {
+        const langSelect = document.getElementById('setting-language');
+        if (langSelect) langSelect.value = latestLang;
+        applyLanguage(latestLang);
+      }
+      const latestMode = localStorage.getItem('lyrics-display-mode');
+      if (latestMode && document.getElementById('setting-display-mode')?.value !== latestMode) {
+        setThemeTileUI(latestMode);
+      }
+    }
+
+    window.addEventListener('storage', (e) => {
+      if (e.key === 'app-language' || e.key === 'lyrics-settings-updated' || e.key === 'lyrics-display-mode') {
+        syncExternalUpdates();
+      }
+    });
+    window.addEventListener('focus', syncExternalUpdates);
+    if (window.__TAURI__ && window.__TAURI__.event && window.__TAURI__.event.listen) {
+      window.__TAURI__.event.listen('sync-app-language', (ev) => {
+        if (ev && typeof ev.payload === 'string') {
+          localStorage.setItem('app-language', ev.payload);
+          const langSelect = document.getElementById('setting-language');
+          if (langSelect) langSelect.value = ev.payload;
+          applyLanguage(ev.payload);
         }
       });
     }

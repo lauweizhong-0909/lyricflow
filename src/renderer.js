@@ -1963,10 +1963,11 @@ window.electronAPI.onChromeStatus((_, data) => {
       currentLines = [];
       currentActiveIndex = -1;
       lyricsScroller.style.transform = 'translateY(0px)';
+      const isZh = (localStorage.getItem('app-language') || 'zh') === 'zh';
       lyricsScroller.innerHTML = `
         <div class="idle-placeholder">
-          <div class="idle-title">等待播放歌曲...</div>
-          <div class="idle-sub">YouTube Music 未连接或已暂停播放</div>
+          <div class="idle-title">${isZh ? '等待播放歌曲...' : 'Waiting for music...'}</div>
+          <div class="idle-sub">${isZh ? 'YouTube Music 未连接或已暂停播放' : 'YouTube Music is disconnected or paused'}</div>
         </div>
       `;
       showTopControls();
@@ -2074,6 +2075,12 @@ function syncAllSettings() {
     nextBtn.title = isZh ? '歌词有误？点击换下一候选 (Ctrl+Alt+T)' : 'Wrong lyrics? Skip to next candidate (Ctrl+Alt+T)';
   }
 
+  // Update idle placeholder text if currently shown
+  const idleTitleEl = lyricsScroller?.querySelector('.idle-title');
+  const idleSubEl = lyricsScroller?.querySelector('.idle-sub');
+  if (idleTitleEl) idleTitleEl.textContent = isZh ? '等待播放歌曲...' : 'Waiting for music...';
+  if (idleSubEl) idleSubEl.textContent = isZh ? 'YouTube Music 未连接或已暂停播放' : 'YouTube Music is disconnected or paused';
+
   // If lyrics are loaded, re-render so translation / Korean romaji style changes apply immediately
   if (currentLines && currentLines.length > 0) {
     const songKey = 'yttrans_en_' + (currentTrackTitle || '') + '_' + (latestTrackPayload?.artist || '');
@@ -2100,6 +2107,14 @@ syncAllSettings();
 window.addEventListener('storage', (e) => {
   syncAllSettings();
 });
+if (window.__TAURI__ && window.__TAURI__.event && window.__TAURI__.event.listen) {
+  window.__TAURI__.event.listen('sync-app-language', (ev) => {
+    if (ev && typeof ev.payload === 'string') {
+      localStorage.setItem('app-language', ev.payload);
+      syncAllSettings();
+    }
+  });
+}
 
 updateStatus('Status: Waiting for sync...');
 document.body.classList.add('unlocked');
