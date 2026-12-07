@@ -398,22 +398,59 @@
       position: absolute;
       top: 6px;
       right: 6px;
-      width: 16px;
-      height: 16px;
-      border-radius: 50%;
-      background: var(--accent);
+      width: 17px;
+      height: 17px;
+      border-radius: 5px;
+      background: rgba(10, 12, 18, 0.72);
+      border: 1.5px solid rgba(255, 255, 255, 0.28);
       color: #081018;
       display: flex;
       align-items: center;
       justify-content: center;
+      z-index: 2;
+      transition: all 0.16s ease;
+    }
+
+    .theme-check svg {
       opacity: 0;
-      transform: scale(0.7);
+      transform: scale(0.6);
       transition: all 0.16s ease;
     }
 
     .theme-card.active .theme-check {
+      background: var(--accent);
+      border-color: var(--accent);
+      box-shadow: 0 0 8px rgba(56, 189, 248, 0.45);
+    }
+
+    .theme-card.active .theme-check svg {
       opacity: 1;
       transform: scale(1);
+    }
+
+    .theme-card:not(.active) {
+      opacity: 0.62;
+    }
+
+    .theme-card:not(.active):hover {
+      opacity: 0.9;
+    }
+
+    .section-hint.warn {
+      color: #fbbf24;
+      font-weight: 600;
+    }
+
+    @keyframes minOneShake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-4px); }
+      50% { transform: translateX(4px); }
+      75% { transform: translateX(-3px); }
+    }
+
+    .theme-card.min-one-shake {
+      animation: minOneShake 0.28s ease;
+      border-color: #fbbf24;
     }
 
     /* Quick Bar (Translation + Settings) */
@@ -661,8 +698,8 @@
       <!-- Visual Theme Selector -->
       <section>
         <div class="section-head">
-          <span class="section-label" data-i18n="theme_label">悬浮窗视觉主题</span>
-          <span class="section-hint" data-i18n="theme_hint">运行中可按 Ctrl+Alt+P 随时切换</span>
+          <span class="section-label" data-i18n="theme_label">主题切换池 (Ctrl+Alt+P)</span>
+          <span class="section-hint" id="theme-hint" data-i18n="theme_hint">勾选参与切换的主题（至少保留 1 个）</span>
         </div>
         <div class="theme-grid" id="theme-grid">
           <button type="button" class="theme-card" data-theme="pure">
@@ -773,8 +810,9 @@
         service_desc: "轻量原生内嵌播放器，自动连接逐字歌词、翻译与罗马音，完全脱离外部浏览器",
         soon_spotify: "Spotify · 敬请期待",
         soon_apple: "Apple Music · 敬请期待",
-        theme_label: "悬浮窗视觉主题",
-        theme_hint: "运行中可按 Ctrl+Alt+P 随时切换",
+        theme_label: "主题切换池 (Ctrl+Alt+P)",
+        theme_hint: "勾选参与切换的主题（至少保留 1 个）",
+        theme_min_hint: "至少需要保留 1 个主题",
         theme_pure: "纯净歌词",
         theme_album: "现代专辑",
         theme_p5: "女神异闻录 5",
@@ -796,8 +834,9 @@
         service_desc: "Lightweight built-in player with word-by-word sync, translations & romaji — no external browser needed",
         soon_spotify: "Spotify · Soon",
         soon_apple: "Apple Music · Soon",
-        theme_label: "Overlay Theme",
-        theme_hint: "Press Ctrl+Alt+P anytime to cycle themes",
+        theme_label: "Theme Toggle Pool (Ctrl+Alt+P)",
+        theme_hint: "Tick themes to include in toggle cycle (at least 1)",
+        theme_min_hint: "Keep at least 1 theme ticked",
         theme_pure: "Pure Lyrics",
         theme_album: "Album Card",
         theme_p5: "Persona 5",
@@ -859,10 +898,57 @@
       return Promise.resolve();
     }
 
-    function setActiveThemeUI(theme) {
+    const ALL_THEMES = ['pure', 'album', 'p5', 'p3r'];
+    const themeHintEl = document.getElementById('theme-hint');
+    let hintWarnTimer = null;
+
+    function getEnabledThemes() {
+      try {
+        const raw = localStorage.getItem('lyrics-enabled-themes');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            const valid = ALL_THEMES.filter(t => parsed.includes(t));
+            if (valid.length > 0) return valid;
+          }
+        }
+      } catch (e) {}
+      return [...ALL_THEMES];
+    }
+
+    function saveEnabledThemes(themes) {
+      const valid = ALL_THEMES.filter(t => themes.includes(t));
+      const finalThemes = valid.length > 0 ? valid : [ALL_THEMES[0]];
+      localStorage.setItem('lyrics-enabled-themes', JSON.stringify(finalThemes));
+      return finalThemes;
+    }
+
+    function setEnabledThemesUI(enabledList) {
       themeCards.forEach(card => {
-        card.classList.toggle('active', card.getAttribute('data-theme') === theme);
+        const t = card.getAttribute('data-theme');
+        const isOn = enabledList.includes(t);
+        card.classList.toggle('active', isOn);
+        card.setAttribute('aria-pressed', isOn ? 'true' : 'false');
       });
+    }
+
+    function flashMinOneWarning(card) {
+      const dict = LAUNCHER_I18N[currentLang] || LAUNCHER_I18N.zh;
+      if (card) {
+        card.classList.remove('min-one-shake');
+        void card.offsetWidth;
+        card.classList.add('min-one-shake');
+        setTimeout(() => card.classList.remove('min-one-shake'), 320);
+      }
+      if (themeHintEl) {
+        themeHintEl.textContent = dict.theme_min_hint;
+        themeHintEl.classList.add('warn');
+        clearTimeout(hintWarnTimer);
+        hintWarnTimer = setTimeout(() => {
+          themeHintEl.classList.remove('warn');
+          themeHintEl.textContent = (LAUNCHER_I18N[currentLang] || LAUNCHER_I18N.zh).theme_hint;
+        }, 1600);
+      }
     }
 
     function setActiveTransUI(val) {
@@ -875,8 +961,8 @@
       applyLauncherLanguage(localStorage.getItem('app-language') || 'zh');
       chkShowOnStartup.checked = showOnStartup;
 
-      const savedTheme = localStorage.getItem('lyrics-display-mode') || 'pure';
-      setActiveThemeUI(savedTheme);
+      const enabledThemes = getEnabledThemes();
+      setEnabledThemesUI(enabledThemes);
 
       const transEnabled = localStorage.getItem('show-translation') !== 'false' &&
                            localStorage.getItem('lyrics-translation-enabled') !== 'false';
@@ -888,11 +974,30 @@
     themeCards.forEach(card => {
       card.addEventListener('click', () => {
         const theme = card.getAttribute('data-theme');
-        setActiveThemeUI(theme);
-        localStorage.setItem('lyrics-display-mode', theme);
-        localStorage.setItem('lyrics-mini-player', (theme === 'album' || theme === 'p5' || theme === 'p3r') ? 'true' : 'false');
+        const current = getEnabledThemes();
+        let next;
+        if (current.includes(theme)) {
+          if (current.length <= 1) {
+            flashMinOneWarning(card);
+            return;
+          }
+          next = current.filter(t => t !== theme);
+        } else {
+          next = ALL_THEMES.filter(t => current.includes(t) || t === theme);
+        }
+
+        const saved = saveEnabledThemes(next);
+        setEnabledThemesUI(saved);
+
+        // Ensure current active display mode stays within the ticked pool
+        const activeMode = localStorage.getItem('lyrics-display-mode') || 'pure';
+        if (!saved.includes(activeMode)) {
+          const fallbackMode = saved[0];
+          localStorage.setItem('lyrics-display-mode', fallbackMode);
+          localStorage.setItem('lyrics-mini-player', (fallbackMode === 'album' || fallbackMode === 'p5' || fallbackMode === 'p3r') ? 'true' : 'false');
+          tauriInvoke('set_display_mode', { mode: fallbackMode });
+        }
         localStorage.setItem('lyrics-settings-updated', Date.now().toString());
-        tauriInvoke('set_display_mode', { mode: theme });
       });
     });
 
@@ -954,7 +1059,7 @@
 
     // Keep launcher in sync if settings window updates preferences
     window.addEventListener('storage', (e) => {
-      if (e.key === 'app-language' || e.key === 'lyrics-settings-updated' || e.key === 'lyrics-display-mode' || e.key === 'show-translation' || e.key === 'lyrics-trans-lang') {
+      if (e.key === 'app-language' || e.key === 'lyrics-settings-updated' || e.key === 'lyrics-display-mode' || e.key === 'lyrics-enabled-themes' || e.key === 'show-translation' || e.key === 'lyrics-trans-lang') {
         initUI();
       }
     });

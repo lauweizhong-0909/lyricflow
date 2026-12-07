@@ -236,128 +236,6 @@
       margin-top: 2px;
     }
 
-    /* Live Preview Card */
-    .preview-stage {
-      border-radius: var(--radius-lg);
-      padding: 20px 20px 16px;
-      border: 1px solid var(--border-strong);
-      background: #0c0f17;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      min-height: 112px;
-      position: relative;
-      overflow: hidden;
-      transition: background 0.25s ease, border-color 0.25s ease;
-    }
-
-    .preview-ambient {
-      position: absolute;
-      inset: -25%;
-      pointer-events: none;
-      background:
-        radial-gradient(circle at 25% 35%, rgba(56, 189, 248, 0.38) 0%, transparent 55%),
-        radial-gradient(circle at 75% 65%, rgba(168, 85, 247, 0.34) 0%, transparent 60%);
-      filter: blur(28px);
-      opacity: 0.7;
-      transition: opacity 0.25s ease;
-      z-index: 0;
-    }
-
-    .preview-inner {
-      position: relative;
-      z-index: 2;
-      width: 100%;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 6px;
-      transition: all 0.2s ease;
-    }
-
-    .preview-inner.align-left {
-      align-items: flex-start;
-    }
-
-    .preview-mini-row {
-      display: none;
-      align-items: center;
-      gap: 10px;
-      margin-bottom: 4px;
-    }
-
-    .preview-mini-row.show {
-      display: flex;
-    }
-
-    .preview-mini-art {
-      width: 34px;
-      height: 34px;
-      border-radius: 7px;
-      background: linear-gradient(135deg, #f472b6, #818cf8);
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
-      flex-shrink: 0;
-    }
-
-    .preview-mini-meta {
-      display: flex;
-      flex-direction: column;
-      line-height: 1.25;
-    }
-
-    .preview-mini-title {
-      font-size: 12px;
-      font-weight: 700;
-      color: #fff;
-    }
-
-    .preview-mini-artist {
-      font-size: 10.5px;
-      color: rgba(255, 255, 255, 0.65);
-    }
-
-    .preview-badge {
-      position: absolute;
-      top: 8px;
-      left: 12px;
-      z-index: 3;
-      font-size: 10px;
-      font-weight: 700;
-      letter-spacing: 0.7px;
-      text-transform: uppercase;
-      color: rgba(255, 255, 255, 0.55);
-    }
-
-    .preview-meta-pill {
-      position: absolute;
-      top: 8px;
-      right: 12px;
-      z-index: 3;
-      font-size: 10px;
-      font-weight: 600;
-      color: rgba(255, 255, 255, 0.6);
-      background: rgba(0, 0, 0, 0.3);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      padding: 1px 7px;
-      border-radius: 999px;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .preview-main-lyric {
-      font-weight: 800;
-      transition: all 0.18s ease;
-      line-height: 1.3;
-    }
-
-    .preview-sub-lyric {
-      font-size: 12px;
-      color: rgba(255, 255, 255, 0.68);
-      font-weight: 500;
-      transition: color 0.18s ease;
-    }
-
     /* Cards & Rows */
     .card {
       background: var(--surface-1);
@@ -925,24 +803,6 @@
           <div class="panel-header">
             <h2 data-i18n="sec_appearance">外观与主题</h2>
             <p data-i18n="header_desc">个性化定制播放主题、动态环境光与歌词排版效果</p>
-          </div>
-
-          <!-- Live Typography Preview -->
-          <div class="preview-stage" id="preview-stage">
-            <div class="preview-ambient" id="preview-ambient"></div>
-            <span class="preview-badge">LIVE PREVIEW</span>
-            <span class="preview-meta-pill" id="preview-meta-pill">28px · Solid</span>
-            <div class="preview-inner" id="preview-inner">
-              <div class="preview-mini-row" id="preview-mini-row">
-                <div class="preview-mini-art" id="preview-mini-art"></div>
-                <div class="preview-mini-meta">
-                  <span class="preview-mini-title">Starry Sea</span>
-                  <span class="preview-mini-artist">Aqu3ra</span>
-                </div>
-              </div>
-              <div class="preview-main-lyric" id="preview-main-lyric">きみと辿り着けるさ</div>
-              <div class="preview-sub-lyric" id="preview-sub-lyric">我与你定会抵达那里</div>
-            </div>
           </div>
 
           <!-- Visual Theme Tiles -->
@@ -1518,97 +1378,6 @@
       });
     });
 
-    // Live Preview Updater
-    function updateLivePreview() {
-      const lyricEl = document.getElementById('preview-main-lyric');
-      const subEl = document.getElementById('preview-sub-lyric');
-      const stageEl = document.getElementById('preview-stage');
-      const ambientEl = document.getElementById('preview-ambient');
-      const innerEl = document.getElementById('preview-inner');
-      const miniRow = document.getElementById('preview-mini-row');
-      const miniArt = document.getElementById('preview-mini-art');
-      const metaPill = document.getElementById('preview-meta-pill');
-      if (!lyricEl || !stageEl) return;
-
-      const rawSize = parseInt(document.getElementById('setting-font-size').value, 10) || 28;
-      const sizeVal = Math.min(38, Math.max(14, Math.round(rawSize * 0.72)));
-      const textColor = document.getElementById('setting-font-color-hex').value || '#FFFFFF';
-      const glowColor = document.getElementById('setting-glow-color-hex').value || '#00F2FE';
-      const bgStyle = document.getElementById('setting-bg-style').value;
-      const strokeStyle = document.getElementById('setting-stroke-style').value;
-      const lockedOpacity = parseInt(document.getElementById('setting-locked-opacity').value, 10) || 0;
-      const ambientOn = document.getElementById('setting-ambient-glow').checked;
-      const mode = document.getElementById('setting-display-mode').value;
-
-      if (metaPill) {
-        const modeLabel = mode.toUpperCase();
-        metaPill.textContent = `${modeLabel} · ${rawSize}px · ${lockedOpacity}%`;
-      }
-
-      const showMini = (mode === 'album' || mode === 'p5' || mode === 'p3r');
-      if (miniRow) miniRow.classList.toggle('show', showMini);
-      if (innerEl) innerEl.classList.toggle('align-left', mode === 'album' || mode === 'p5');
-
-      // Ambient glow only shown in pure & album when enabled
-      if (ambientEl) {
-        const showAmbient = ambientOn && mode !== 'p5' && mode !== 'p3r';
-        ambientEl.style.opacity = showAmbient ? '0.85' : '0';
-      }
-
-      // Reset inline styles
-      lyricEl.style.fontSize = `${sizeVal}px`;
-      lyricEl.style.fontStyle = 'normal';
-      lyricEl.style.transform = 'none';
-      lyricEl.style.background = 'none';
-      lyricEl.style.padding = '0';
-      lyricEl.style.webkitTextStroke = '0px transparent';
-      if (miniArt) {
-        miniArt.style.transform = 'none';
-        miniArt.style.boxShadow = '0 4px 12px rgba(0, 0, 0, 0.35)';
-      }
-
-      if (subEl) {
-        subEl.textContent = currentLang === 'en' ? 'We will surely reach there together' : '我与你定会抵达那里';
-        subEl.style.color = 'rgba(255, 255, 255, 0.68)';
-      }
-
-      if (mode === 'p5') {
-        stageEl.style.background = 'linear-gradient(135deg, #1a060a 0%, #0b0b0d 65%, rgba(230, 0, 18, 0.38) 100%)';
-        lyricEl.style.color = '#ffffff';
-        lyricEl.style.background = '#e60012';
-        lyricEl.style.padding = '2px 10px';
-        lyricEl.style.transform = 'skewX(-8deg) rotate(-1deg)';
-        lyricEl.style.textShadow = '2px 2px 0 #000';
-        if (miniArt) {
-          miniArt.style.transform = 'skewX(-6deg) rotate(-2deg)';
-          miniArt.style.boxShadow = '4px 4px 0 #e60012';
-        }
-      } else if (mode === 'p3r') {
-        stageEl.style.background = 'linear-gradient(135deg, #041d3d 0%, #0369a1 65%, #0ea5e9 100%)';
-        lyricEl.style.color = '#ffffff';
-        lyricEl.style.fontStyle = 'italic';
-        lyricEl.style.textShadow = '0 0 12px rgba(0, 229, 255, 0.9), 0 0 24px rgba(0, 160, 255, 0.5)';
-        if (subEl) subEl.style.color = '#67e8f9';
-      } else {
-        const bgAlpha = Math.max(0.25, Math.min(0.95, 0.25 + (lockedOpacity / 100) * 0.7));
-        if (strokeStyle === 'light') {
-          stageEl.style.background = `rgba(235, 240, 248, ${Math.max(0.75, bgAlpha)})`;
-          lyricEl.style.color = '#111827';
-          lyricEl.style.webkitTextStroke = '0.6px #000000';
-          lyricEl.style.textShadow = '0 0 6px rgba(255,255,255,0.9)';
-          if (subEl) subEl.style.color = '#334155';
-        } else if (bgStyle === 'glass') {
-          stageEl.style.background = `rgba(22, 27, 44, ${bgAlpha})`;
-          lyricEl.style.color = textColor;
-          lyricEl.style.textShadow = `0 0 14px ${glowColor}, 0 0 28px ${glowColor}66`;
-        } else {
-          stageEl.style.background = `rgba(11, 13, 20, ${bgAlpha})`;
-          lyricEl.style.color = textColor;
-          lyricEl.style.textShadow = `0 0 14px ${glowColor}, 0 0 28px ${glowColor}66`;
-        }
-      }
-    }
-
     function setThemeTileUI(mode) {
       document.querySelectorAll('.theme-tile').forEach(tile => {
         tile.classList.toggle('active', tile.getAttribute('data-mode') === mode);
@@ -1617,7 +1386,6 @@
       if (modeSelect) modeSelect.value = mode;
       const miniChk = document.getElementById('setting-mini-player');
       if (miniChk) miniChk.checked = (mode === 'album' || mode === 'p5' || mode === 'p3r');
-      updateLivePreview();
     }
 
     document.querySelectorAll('.theme-tile').forEach(tile => {
@@ -1647,7 +1415,6 @@
       });
 
       refreshCacheStats();
-      updateLivePreview();
     }
 
     function loadSettings() {
@@ -1736,20 +1503,19 @@
         }).catch(() => {});
       }
 
-      updateLivePreview();
       clearDirty();
     }
 
-    // Sync paired inputs FIRST, then refresh preview & dirty state
+    // Sync paired inputs
     const lockedRange = document.getElementById('setting-locked-opacity');
     const lockedNum = document.getElementById('setting-locked-opacity-num');
-    lockedRange.addEventListener('input', () => { lockedNum.value = lockedRange.value; updateLivePreview(); });
-    lockedNum.addEventListener('input', () => { lockedRange.value = lockedNum.value; updateLivePreview(); });
+    lockedRange.addEventListener('input', () => { lockedNum.value = lockedRange.value; });
+    lockedNum.addEventListener('input', () => { lockedRange.value = lockedNum.value; });
 
     const fontRange = document.getElementById('setting-font-size');
     const fontNum = document.getElementById('setting-font-size-num');
-    fontRange.addEventListener('input', () => { fontNum.value = fontRange.value; updateLivePreview(); });
-    fontNum.addEventListener('input', () => { fontRange.value = fontNum.value; updateLivePreview(); });
+    fontRange.addEventListener('input', () => { fontNum.value = fontRange.value; });
+    fontNum.addEventListener('input', () => { fontRange.value = fontNum.value; });
 
     const fontColor = document.getElementById('setting-font-color');
     const fontColorHex = document.getElementById('setting-font-color-hex');
@@ -1757,13 +1523,11 @@
     fontColor.addEventListener('input', () => {
       fontColorHex.value = fontColor.value.toUpperCase();
       fontBox.style.backgroundColor = fontColor.value;
-      updateLivePreview();
     });
     fontColorHex.addEventListener('input', () => {
       if (/^#[0-9A-Fa-f]{6}$/.test(fontColorHex.value)) {
         fontColor.value = fontColorHex.value;
         fontBox.style.backgroundColor = fontColorHex.value;
-        updateLivePreview();
       }
     });
 
@@ -1773,19 +1537,17 @@
     glowColor.addEventListener('input', () => {
       glowColorHex.value = glowColor.value.toUpperCase();
       glowBox.style.backgroundColor = glowColor.value;
-      updateLivePreview();
     });
     glowColorHex.addEventListener('input', () => {
       if (/^#[0-9A-Fa-f]{6}$/.test(glowColorHex.value)) {
         glowColor.value = glowColorHex.value;
         glowBox.style.backgroundColor = glowColorHex.value;
-        updateLivePreview();
       }
     });
 
     document.querySelectorAll('input, select').forEach(el => {
-      el.addEventListener('change', () => { markDirty(); updateLivePreview(); });
-      el.addEventListener('input', () => { markDirty(); updateLivePreview(); });
+      el.addEventListener('change', markDirty);
+      el.addEventListener('input', markDirty);
     });
 
     function hideSettingsWin() {
@@ -1811,6 +1573,17 @@
       const selectedMode = document.getElementById('setting-display-mode') ? document.getElementById('setting-display-mode').value : 'pure';
       localStorage.setItem('lyrics-display-mode', selectedMode);
       localStorage.setItem('lyrics-mini-player', (selectedMode === 'album' || selectedMode === 'p5' || selectedMode === 'p3r') ? 'true' : 'false');
+      try {
+        const rawEnabled = localStorage.getItem('lyrics-enabled-themes');
+        if (rawEnabled) {
+          const parsed = JSON.parse(rawEnabled);
+          if (Array.isArray(parsed) && parsed.length > 0 && !parsed.includes(selectedMode)) {
+            const all = ['pure', 'album', 'p5', 'p3r'];
+            const updated = all.filter(m => parsed.includes(m) || m === selectedMode);
+            localStorage.setItem('lyrics-enabled-themes', JSON.stringify(updated));
+          }
+        }
+      } catch (e) {}
       localStorage.setItem('lyrics-ambient-glow', document.getElementById('setting-ambient-glow').checked);
       localStorage.setItem('lyrics-fluid-typography', document.getElementById('setting-fluid-typography').checked);
       localStorage.setItem('lyrics-locked-opacity', document.getElementById('setting-locked-opacity').value);
@@ -1947,7 +1720,6 @@
     window.addEventListener('DOMContentLoaded', () => {
       loadSettings();
       refreshCacheStats();
-      updateLivePreview();
     });
   </script>
 </body>

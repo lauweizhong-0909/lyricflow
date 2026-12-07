@@ -1143,8 +1143,30 @@ function setDisplayMode(mode, showNotice = true) {
   }, 100);
 }
 
+const ALL_DISPLAY_MODES = ['pure', 'album', 'p5', 'p3r'];
+
+function getEnabledDisplayModes() {
+  try {
+    const raw = localStorage.getItem('lyrics-enabled-themes');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        const valid = ALL_DISPLAY_MODES.filter(m => parsed.includes(m));
+        if (valid.length > 0) return valid;
+      }
+    }
+  } catch (e) {}
+  return [...ALL_DISPLAY_MODES];
+}
+
 function cycleDisplayMode() {
-  const modes = ['pure', 'album', 'p5', 'p3r'];
+  const modes = getEnabledDisplayModes();
+  if (modes.length === 1) {
+    if (displayMode !== modes[0]) {
+      setDisplayMode(modes[0], true);
+    }
+    return;
+  }
   const curIdx = modes.indexOf(displayMode);
   const nextMode = modes[(curIdx + 1) % modes.length];
   setDisplayMode(nextMode, true);
@@ -1988,7 +2010,12 @@ function applyBgStyle(style) {
 let hasAppliedInitialDisplayMode = false;
 
 function syncAllSettings() {
-  const savedMode = localStorage.getItem('lyrics-display-mode') || (localStorage.getItem('lyrics-mini-player') === 'true' ? 'album' : 'pure');
+  const enabledModes = getEnabledDisplayModes();
+  let savedMode = localStorage.getItem('lyrics-display-mode') || (localStorage.getItem('lyrics-mini-player') === 'true' ? 'album' : 'pure');
+  if (!enabledModes.includes(savedMode)) {
+    savedMode = enabledModes[0];
+    localStorage.setItem('lyrics-display-mode', savedMode);
+  }
   if (savedMode && (!hasAppliedInitialDisplayMode || savedMode !== displayMode)) {
     hasAppliedInitialDisplayMode = true;
     setDisplayMode(savedMode, false);
