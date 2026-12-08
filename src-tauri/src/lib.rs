@@ -374,7 +374,7 @@ fn media_control(state: State<AppState>, action: String, value: Option<f64>) {
 }
 
 #[tauri::command]
-fn open_settings_window(app_handle: AppHandle) {
+async fn open_settings_window(app_handle: AppHandle) {
     if let Some(win) = app_handle.get_webview_window("settings") {
         let _ = win.unminimize();
         let _ = win.show();
@@ -484,8 +484,7 @@ pub fn apply_runtime_mode(app: AppHandle, mode: String) {
     });
 }
 
-#[tauri::command]
-fn open_launcher_window(app_handle: AppHandle) {
+fn open_launcher_window_internal(app_handle: AppHandle) {
     if let Some(win) = app_handle.get_webview_window("launcher") {
         let _ = win.unminimize();
         let _ = win.show();
@@ -506,6 +505,11 @@ fn open_launcher_window(app_handle: AppHandle) {
         .shadow(true)
         .build();
     }
+}
+
+#[tauri::command]
+async fn open_launcher_window(app_handle: AppHandle) {
+    open_launcher_window_internal(app_handle);
 }
 
 #[tauri::command]
@@ -563,7 +567,7 @@ fn set_display_mode(app_handle: AppHandle, mode: String) {
 }
 
 #[tauri::command]
-fn open_share_window(app_handle: AppHandle) {
+async fn open_share_window(app_handle: AppHandle) {
     if let Some(win) = app_handle.get_webview_window("share") {
         let _ = win.unminimize();
         let _ = win.show();
@@ -989,7 +993,10 @@ pub fn run() {
                 .menu(&menu)
                 .on_menu_event(|app, event| match event.id.as_ref() {
                     "launcher" => {
-                        open_launcher_window(app.clone());
+                        let app_clone = app.clone();
+                        tauri::async_runtime::spawn(async move {
+                            open_launcher_window_internal(app_clone);
+                        });
                     }
                     "player" => {
                         toggle_player_window(app.clone());
@@ -1117,7 +1124,10 @@ pub fn run() {
             // Check launcher startup configuration and launch accordingly
             let launcher_cfg = load_launcher_config();
             if launcher_cfg.show_on_startup {
-                open_launcher_window(app.handle().clone());
+                let app_clone = app.handle().clone();
+                tauri::async_runtime::spawn(async move {
+                    open_launcher_window_internal(app_clone);
+                });
             } else {
                 apply_runtime_mode(app.handle().clone(), launcher_cfg.runtime_mode);
             }
