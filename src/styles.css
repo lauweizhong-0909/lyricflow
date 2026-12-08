@@ -1840,6 +1840,9 @@ body.fullscreen-mode #app,
 #app.fullscreen-mode {
   width: 100vw;
   height: 100vh;
+  border-radius: 0 !important;
+  border: none !important;
+  box-shadow: none !important;
   display: flex;
   flex-direction: column;
   justify-content: center;
