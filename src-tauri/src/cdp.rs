@@ -2134,6 +2134,11 @@ async fn run_cdp_session(
                         LyricCommand::ForceNetease => {
                             if !current_title.is_empty() {
                                 println!("[CDP] Shortcut triggered (Ctrl+Alt+Y): Force Tier 1 Pipeline & delete cache for '{}' ({})", current_title, current_video_id);
+                                {
+                                    let state = app_handle.state::<crate::AppState>();
+                                    state.lyrics_offset.store(0, Ordering::SeqCst);
+                                    let _ = app_handle.emit("lyrics-offset-changed", 0.0);
+                                }
                                 if !current_video_id.is_empty() {
                                     let _ = crate::cache::delete_cache(&current_video_id);
                                 }
@@ -2183,6 +2188,11 @@ async fn run_cdp_session(
                         LyricCommand::ForceLrclib => {
                             if !current_title.is_empty() {
                                 println!("[CDP] Shortcut triggered: Force LRCLIB for '{}'", current_title);
+                                {
+                                    let state = app_handle.state::<crate::AppState>();
+                                    state.lyrics_offset.store(0, Ordering::SeqCst);
+                                    let _ = app_handle.emit("lyrics-offset-changed", 0.0);
+                                }
                                 if let Some(id) = *current_lrclib_id.lock().await {
                                     println!("[CDP] Skipping current LRCLIB ID: {} and fetching next", id);
                                     skipped_lrclib.lock().await.push(id);
@@ -2206,6 +2216,11 @@ async fn run_cdp_session(
                         LyricCommand::NextLyrics => {
                             if !current_title.is_empty() {
                                 println!("[CDP] Shortcut/Button triggered: Next lyrics candidate for '{}'", current_title);
+                                {
+                                    let state = app_handle.state::<crate::AppState>();
+                                    state.lyrics_offset.store(0, Ordering::SeqCst);
+                                    let _ = app_handle.emit("lyrics-offset-changed", 0.0);
+                                }
                                 let active_src = current_active_source.lock().await.clone().unwrap_or_default();
                                 if active_src == "isrc_syllables" {
                                     println!("[CDP] Blacklisting ISRC for this track session");
