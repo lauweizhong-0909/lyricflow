@@ -504,27 +504,6 @@ function startWordAnimationLoop() {
         adjustScroll();
         if (typeof broadcastShareState === 'function') broadcastShareState(false);
       }
-
-      // 间奏静默与 Apple Music 丝滑退场：
-      // 仅对拥有精准逐字结束时间的歌词生效，避免逐行 LRC 在演唱长音时被提前退场
-      if (currentActiveIndex >= 0 && currentActiveIndex < currentLines.length) {
-        const curLine = currentLines[currentActiveIndex];
-        const nextLine = currentLines[currentActiveIndex + 1];
-        if (curLine && !curLine.isInstrumental && (!nextLine || !nextLine.isInstrumental) && Array.isArray(curLine.words) && curLine.words.length > 0) {
-          const lineEnd = curLine.words[curLine.words.length - 1].end;
-          if (typeof lineEnd === 'number' && estimatedSec > (lineEnd + 2.5)) {
-            const nextStart = (typeof nextLine?.time === 'number') ? nextLine.time : null;
-            if (nextStart !== null && (nextStart - estimatedSec) > 4.0) {
-              const activeEl = lyricsScroller.querySelector(`.lyric-line[data-index="${currentActiveIndex}"]`);
-              if (activeEl && activeEl.classList.contains('active')) {
-                activeEl.classList.remove('active', 'future');
-                activeEl.classList.add('past');
-                activeEl.style.setProperty('--rel-index', -1);
-              }
-            }
-          }
-        }
-      }
     }
 
     updateWordStates(estimatedSec);
