@@ -217,9 +217,34 @@ function getP5CharTransform(idx, text) {
   return { rot: rot.toFixed(1), skew: skew.toFixed(1), dy: dy.toFixed(1) };
 }
 
+let _s2tConverter = null;
+function toTraditionalChinese(text) {
+  if (!text || typeof text !== 'string') return text || '';
+  try {
+    if (!_s2tConverter && window.OpenCC && typeof window.OpenCC.Converter === 'function') {
+      _s2tConverter = window.OpenCC.Converter({ from: 'cn', to: 'tw' });
+    }
+    return _s2tConverter ? _s2tConverter(text) : text;
+  } catch (e) {
+    return text;
+  }
+}
+
+function isTraditionalModeActive() {
+  const transLang = localStorage.getItem('lyrics-trans-lang') || 'zh';
+  const appLang = localStorage.getItem('app-language') || 'zh';
+  return transLang === 'zh-TW' || (appLang === 'zh-TW' && transLang !== 'en');
+}
+
+function isPureChineseText(text) {
+  if (!text || typeof text !== 'string') return false;
+  return /[\u4e00-\u9fff]/.test(text) && !/[\u3040-\u30ff\uac00-\ud7a3]/.test(text);
+}
+
 function formatLineTextToWords(text, lineObj = null) {
   if (!text) return '';
   const trimmed = text.trim();
+  const useTrad = isTraditionalModeActive() && isPureChineseText(trimmed);
   const isInstrumental = (
     (lineObj && lineObj.isInstrumental) ||
     trimmed === '🎵' ||
@@ -250,9 +275,25 @@ function formatLineTextToWords(text, lineObj = null) {
   // If lineObj contains explicit word-by-word timestamps (from Apple Music TTML)
   if (lineObj && Array.isArray(lineObj.words) && lineObj.words.length > 0) {
     const totalWords = lineObj.words.length;
+    let convertedWordTexts = null;
+    if (useTrad) {
+      const joined = lineObj.words.map(w => w.text || '').join('');
+      const convertedJoined = toTraditionalChinese(joined);
+      if (Array.from(convertedJoined).length === Array.from(joined).length) {
+        const convChars = Array.from(convertedJoined);
+        let cursor = 0;
+        convertedWordTexts = lineObj.words.map(w => {
+          const len = Array.from(w.text || '').length;
+          const slice = convChars.slice(cursor, cursor + len).join('');
+          cursor += len;
+          return slice;
+        });
+      }
+    }
     return lineObj.words.map((w, idx) => {
-      const hasTrailingSpace = /\s$/.test(w.text);
-      const text = w.text.trim();
+      const rawW = convertedWordTexts ? convertedWordTexts[idx] : (useTrad ? toTraditionalChinese(w.text) : w.text);
+      const hasTrailingSpace = /\s$/.test(rawW);
+      const text = rawW.trim();
       const p5Mode = getP5CharMode(idx, totalWords, text);
       const { rot, skew, dy } = getP5CharTransform(idx, text);
       return `<span class="word p5-box p5-box-${p5Mode}" data-word-idx="${idx}" data-word-start="${w.start}" data-word-end="${w.end}" data-word-state="upcoming" style="--p5-rot:${rot}deg;--p5-skew:${skew}deg;--p5-dy:${dy}px;"><span class="p5-inner">${text}</span></span>` + (hasTrailingSpace ? ' ' : '');
@@ -261,7 +302,7 @@ function formatLineTextToWords(text, lineObj = null) {
   
   // Split into CJK characters or Latin words
   const tokens = [];
-  const chars = Array.from(trimmed);
+  const chars = Array.from(useTrad ? toTraditionalChinese(trimmed) : trimmed);
   let curWord = '';
   
   for (let i = 0; i < chars.length; i++) {
@@ -588,7 +629,7 @@ function getEffectiveRomaji(line) {
   const style = localStorage.getItem('korean-romaji-style') || 'latin';
   if (style === 'chinese') {
     // User wants Chinese homophones / 空耳
-    return originalRomaji;
+    return isTraditionalModeActive() ? toTraditionalChinese(originalRomaji) : originalRomaji;
   }
 
   // User wants English Latin alphabet (Revised Romanization):
@@ -790,9 +831,13 @@ function renderLyrics() {
             lineHtml += `<div class="lyric-secondary romaji-text">${effectiveRomaji}</div>`;
           }
           const transLang = localStorage.getItem('lyrics-trans-lang') || 'zh';
-          const effectiveTrans = (transLang === 'en' && line.translation_en) ? line.translation_en : line.translation;
+          let effectiveTrans = (transLang === 'en' && line.translation_en) ? line.translation_en : line.translation;
           if (effectiveTrans && effectiveTrans.trim()) {
-            lineHtml += `<div class="lyric-secondary translation-text">${effectiveTrans.trim()}</div>`;
+            let outTrans = effectiveTrans.trim();
+            if (transLang !== 'en' && isTraditionalModeActive()) {
+              outTrans = toTraditionalChinese(outTrans);
+            }
+            lineHtml += `<div class="lyric-secondary translation-text">${outTrans}</div>`;
           }
         }
         html += `<div class="lyric-line" data-index="${idx}">${lineHtml}</div>`;
@@ -1964,11 +2009,13 @@ window.electronAPI.onChromeStatus((_, data) => {
       currentLines = [];
       currentActiveIndex = -1;
       lyricsScroller.style.transform = 'translateY(0px)';
-      const isZh = (localStorage.getItem('app-language') || 'zh') === 'zh';
+      const appLang = localStorage.getItem('app-language') || 'zh';
+      const isZh = appLang === 'zh' || appLang === 'zh-TW';
+      const tr = (s) => (appLang === 'zh-TW' ? toTraditionalChinese(s) : s);
       lyricsScroller.innerHTML = `
         <div class="idle-placeholder">
-          <div class="idle-title">${isZh ? '等待播放歌曲...' : 'Waiting for music...'}</div>
-          <div class="idle-sub">${isZh ? 'YouTube Music 未连接或已暂停播放' : 'YouTube Music is disconnected or paused'}</div>
+          <div class="idle-title">${isZh ? tr('等待播放歌曲...') : 'Waiting for music...'}</div>
+          <div class="idle-sub">${isZh ? tr('YouTube Music 未连接或已暂停播放') : 'YouTube Music is disconnected or paused'}</div>
         </div>
       `;
       showTopControls();
@@ -2041,51 +2088,52 @@ function syncAllSettings() {
 
   // Update button tooltips according to current language
   const lang = localStorage.getItem('app-language') || 'zh';
-  const isZh = lang === 'zh';
+  const isZh = lang === 'zh' || lang === 'zh-TW';
+  const tr = (s) => (lang === 'zh-TW' ? toTraditionalChinese(s) : s);
   const fsBtn = document.getElementById('fullscreen-btn');
   if (fsBtn) {
     fsBtn.title = isZh 
-      ? (isFullscreen ? '还原窗口 (Ctrl+Alt+F)' : '全屏歌词悬浮 (Ctrl+Alt+F)') 
+      ? tr(isFullscreen ? '还原窗口 (Ctrl+Alt+F)' : '全屏歌词悬浮 (Ctrl+Alt+F)') 
       : (isFullscreen ? 'Restore Window (Ctrl+Alt+F)' : 'Fullscreen Overlay (Ctrl+Alt+F)');
   }
   const miniBtn = document.getElementById('mini-player-btn');
   if (miniBtn) {
-    miniBtn.title = isZh ? '切换模式与主题 (Ctrl+Alt+P)' : 'Toggle Display Mode & Theme (Ctrl+Alt+P)';
+    miniBtn.title = isZh ? tr('切换模式与主题 (Ctrl+Alt+P)') : 'Toggle Display Mode & Theme (Ctrl+Alt+P)';
   }
   const ramBtn = document.getElementById('ram-btn');
   if (ramBtn) {
-    ramBtn.title = isZh ? '一键深度压缩内存' : 'Compress RAM Working Set Memory';
+    ramBtn.title = isZh ? tr('一键深度压缩内存') : 'Compress RAM Working Set Memory';
   }
   const playerBtn = document.getElementById('player-btn');
   if (playerBtn) {
-    playerBtn.title = isZh ? '显示/隐藏 YouTube Music (Ctrl+Alt+M)' : 'Show / Hide YouTube Music (Ctrl+Alt+M)';
+    playerBtn.title = isZh ? tr('显示/隐藏 YouTube Music (Ctrl+Alt+M)') : 'Show / Hide YouTube Music (Ctrl+Alt+M)';
   }
   const lockBtn = document.getElementById('fixed-btn');
   if (lockBtn) {
-    lockBtn.title = isZh ? '锁定穿透模式 (Ctrl+Alt+U)' : 'Lock / Click-Through Mode (Ctrl+Alt+U)';
+    lockBtn.title = isZh ? tr('锁定穿透模式 (Ctrl+Alt+U)') : 'Lock / Click-Through Mode (Ctrl+Alt+U)';
   }
   const shareBtn = document.getElementById('share-btn');
   if (shareBtn) {
-    shareBtn.title = isZh ? '手机扫码同屏 / 遥控器' : 'Mobile Remote / Webcast';
+    shareBtn.title = isZh ? tr('手机扫码同屏 / 遥控器') : 'Mobile Remote / Webcast';
   }
   const settingsBtn = document.getElementById('settings-btn');
   if (settingsBtn) {
-    settingsBtn.title = isZh ? '系统设置 (Ctrl+Alt+S)' : 'Settings (Ctrl+Alt+S)';
+    settingsBtn.title = isZh ? tr('系统设置 (Ctrl+Alt+S)') : 'Settings (Ctrl+Alt+S)';
   }
   const lrclibBtn = document.getElementById('lrclib-btn');
   if (lrclibBtn) {
-    lrclibBtn.title = isZh ? '点击匹配网易云 / LRCLIB 歌词' : 'Click to sync with Netease / LRCLIB database';
+    lrclibBtn.title = isZh ? tr('点击匹配网易云 / LRCLIB 歌词') : 'Click to sync with Netease / LRCLIB database';
   }
   const nextBtn = document.getElementById('next-btn');
   if (nextBtn) {
-    nextBtn.title = isZh ? '歌词有误？点击换下一候选 (Ctrl+Alt+T)' : 'Wrong lyrics? Skip to next candidate (Ctrl+Alt+T)';
+    nextBtn.title = isZh ? tr('歌词有误？点击换下一候选 (Ctrl+Alt+T)') : 'Wrong lyrics? Skip to next candidate (Ctrl+Alt+T)';
   }
 
   // Update idle placeholder text if currently shown
   const idleTitleEl = lyricsScroller?.querySelector('.idle-title');
   const idleSubEl = lyricsScroller?.querySelector('.idle-sub');
-  if (idleTitleEl) idleTitleEl.textContent = isZh ? '等待播放歌曲...' : 'Waiting for music...';
-  if (idleSubEl) idleSubEl.textContent = isZh ? 'YouTube Music 未连接或已暂停播放' : 'YouTube Music is disconnected or paused';
+  if (idleTitleEl) idleTitleEl.textContent = isZh ? tr('等待播放歌曲...') : 'Waiting for music...';
+  if (idleSubEl) idleSubEl.textContent = isZh ? tr('YouTube Music 未连接或已暂停播放') : 'YouTube Music is disconnected or paused';
 
   // If lyrics are loaded, re-render so translation / Korean romaji style changes apply immediately
   if (currentLines && currentLines.length > 0) {
@@ -2366,11 +2414,19 @@ function broadcastShareState(force = false) {
 
   const stateTopic = `ytlyrics/room/${shareRoomId}/state`;
   const transLang = localStorage.getItem('lyrics-trans-lang') || 'zh';
-  const processedLines = (currentLines || []).map(l => ({
-    ...l,
-    romaji: (typeof getEffectiveRomaji === 'function') ? getEffectiveRomaji(l) : (l?.romaji || ''),
-    translation: (transLang === 'en' && l.translation_en) ? l.translation_en : (l?.translation || '')
-  }));
+  const useTradShare = isTraditionalModeActive();
+  const processedLines = (currentLines || []).map(l => {
+    const rawText = (typeof l === 'string') ? l : (l?.text || '');
+    const convText = (useTradShare && isPureChineseText(rawText)) ? toTraditionalChinese(rawText) : rawText;
+    const rawTrans = (transLang === 'en' && l?.translation_en) ? l.translation_en : (l?.translation || '');
+    const convTrans = (transLang !== 'en' && useTradShare && rawTrans) ? toTraditionalChinese(rawTrans) : rawTrans;
+    return {
+      ...(typeof l === 'object' ? l : { text: l }),
+      text: convText,
+      romaji: (typeof getEffectiveRomaji === 'function') ? getEffectiveRomaji(l) : (l?.romaji || ''),
+      translation: convTrans
+    };
+  });
   const lyricsJson = JSON.stringify(processedLines);
   const hasLyricsChanged = (lyricsJson !== lastSentLyricsJson);
 

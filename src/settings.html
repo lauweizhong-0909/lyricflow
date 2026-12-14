@@ -972,7 +972,8 @@
                 <span class="row-desc" data-i18n="trans_lang_desc">设置外语歌词翻译为中文或英文</span>
               </div>
               <select id="setting-trans-lang">
-                <option value="zh" data-i18n="opt_trans_zh">中文翻译 (Chinese)</option>
+                <option value="zh" data-i18n="opt_trans_zh">简体中文翻译 (Simplified)</option>
+                <option value="zh-TW" data-i18n="opt_trans_zhtw">繁體中文翻譯 (Traditional)</option>
                 <option value="en" data-i18n="opt_trans_en">英文翻译 (English)</option>
               </select>
             </div>
@@ -1097,7 +1098,8 @@
                 <span class="row-desc" data-i18n="lang_desc">切换设置面板与提示信息的显示语言</span>
               </div>
               <select id="setting-language">
-                <option value="zh">简体中文 (Chinese)</option>
+                <option value="zh">简体中文 (Simplified Chinese)</option>
+                <option value="zh-TW">繁體中文 (Traditional Chinese)</option>
                 <option value="en">English</option>
               </select>
             </div>
@@ -1136,7 +1138,21 @@
     </div>
   </div>
 
+  <script src="libs/opencc-cn2t.min.js"></script>
   <script>
+    let _s2tConverter = null;
+    function toTraditionalChinese(text) {
+      if (!text || typeof text !== 'string') return text || '';
+      try {
+        if (!_s2tConverter && window.OpenCC && typeof window.OpenCC.Converter === 'function') {
+          _s2tConverter = window.OpenCC.Converter({ from: 'cn', to: 'tw' });
+        }
+        return _s2tConverter ? _s2tConverter(text) : text;
+      } catch (e) {
+        return text;
+      }
+    }
+
     const I18N = {
       zh: {
         title: "LyricFlow - 设置",
@@ -1183,7 +1199,8 @@
         show_trans_desc: "外语歌曲在原词下方显示翻译与发音注音",
         trans_lang_title: "歌词翻译目标语言",
         trans_lang_desc: "设置外语歌词翻译为中文或英文",
-        opt_trans_zh: "中文翻译 (Chinese)",
+        opt_trans_zh: "简体中文翻译 (Simplified)",
+        opt_trans_zhtw: "繁體中文翻譯 (Traditional)",
         opt_trans_en: "英文翻译 (English)",
         trans_engine_title: "英文翻译引擎",
         trans_engine_desc: "选择生成英文歌词的翻译引擎",
@@ -1279,7 +1296,8 @@
         show_trans_desc: "Display translations and romanization under foreign lyrics",
         trans_lang_title: "Translation Target Language",
         trans_lang_desc: "Translate foreign lyrics to Chinese or English",
-        opt_trans_zh: "Chinese (中文翻译)",
+        opt_trans_zh: "Simplified Chinese (简体中文)",
+        opt_trans_zhtw: "Traditional Chinese (繁體中文)",
         opt_trans_en: "English",
         trans_engine_title: "English Translation Engine",
         trans_engine_desc: "Select translation service for English lyrics",
@@ -1335,6 +1353,26 @@
     let currentLang = localStorage.getItem('app-language') || 'zh';
     let toastTimer = null;
 
+    function getDict(lang) {
+      if (lang === 'en') return I18N.en;
+      if (lang === 'zh-TW') {
+        const base = I18N.zh;
+        const trad = {};
+        for (const k of Object.keys(base)) {
+          const v = base[k];
+          if (typeof v === 'function') {
+            trad[k] = (...args) => toTraditionalChinese(v(...args));
+          } else if (typeof v === 'string') {
+            trad[k] = toTraditionalChinese(v);
+          } else {
+            trad[k] = v;
+          }
+        }
+        return trad;
+      }
+      return I18N.zh;
+    }
+
     function showToast(msg) {
       const toast = document.getElementById('toast');
       if (!toast) return;
@@ -1347,7 +1385,7 @@
     function markDirty() {
       const dot = document.getElementById('dirty-dot');
       const status = document.getElementById('footer-status');
-      const dict = I18N[currentLang] || I18N.zh;
+      const dict = getDict(currentLang);
       if (dot) dot.classList.add('dirty');
       if (status) status.textContent = dict.footer_dirty;
     }
@@ -1355,7 +1393,7 @@
     function clearDirty() {
       const dot = document.getElementById('dirty-dot');
       const status = document.getElementById('footer-status');
-      const dict = I18N[currentLang] || I18N.zh;
+      const dict = getDict(currentLang);
       if (dot) dot.classList.remove('dirty');
       if (status) status.textContent = dict.footer_tip;
     }
@@ -1397,7 +1435,7 @@
 
     function applyLanguage(lang) {
       currentLang = lang;
-      const dict = I18N[lang] || I18N.zh;
+      const dict = getDict(lang);
       const preserved = {};
       document.querySelectorAll('select').forEach(sel => { if (sel.id) preserved[sel.id] = sel.value; });
 
@@ -1642,7 +1680,7 @@
     });
 
     function refreshCacheStats() {
-      const dict = I18N[currentLang] || I18N.zh;
+      const dict = getDict(currentLang);
       if (window.__TAURI__ && window.__TAURI__.core && window.__TAURI__.core.invoke) {
         window.__TAURI__.core.invoke('get_cache_stats').then(stats => {
           const el = document.getElementById('cache-stats-desc');
@@ -1654,7 +1692,7 @@
     document.getElementById('btn-refresh-cache-stats').addEventListener('click', refreshCacheStats);
 
     document.getElementById('btn-clear-lyrics').addEventListener('click', () => {
-      const dict = I18N[currentLang] || I18N.zh;
+      const dict = getDict(currentLang);
       if (confirm(dict.confirm_clear_lyrics)) {
         if (window.__TAURI__ && window.__TAURI__.core && window.__TAURI__.core.invoke) {
           window.__TAURI__.core.invoke('clear_lyrics_cache').then(count => {
@@ -1666,7 +1704,7 @@
     });
 
     document.getElementById('btn-clear-all').addEventListener('click', () => {
-      const dict = I18N[currentLang] || I18N.zh;
+      const dict = getDict(currentLang);
       if (confirm(dict.confirm_clear_all)) {
         if (window.__TAURI__ && window.__TAURI__.core && window.__TAURI__.core.invoke) {
           window.__TAURI__.core.invoke('clear_all_cache').then(count => {

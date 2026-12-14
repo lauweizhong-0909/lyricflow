@@ -95,6 +95,38 @@ fn compress_memory() {
 #[cfg(not(target_os = "windows"))]
 fn compress_memory() {}
 
+#[cfg(target_os = "windows")]
+fn set_webview_low_memory(win: &WebviewWindow, low: bool) {
+    let _ = win.with_webview(move |webview| {
+        unsafe {
+            use webview2_com::Microsoft::Web::WebView2::Win32::{
+                ICoreWebView2_19,
+                COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW,
+                COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL,
+            };
+            use windows_core::Interface;
+            let controller = webview.controller();
+            if let Ok(core) = controller.CoreWebView2() {
+                if let Ok(core19) = core.cast::<ICoreWebView2_19>() {
+                    let level = if low {
+                        COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW
+                    } else {
+                        COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL
+                    };
+                    if let Err(e) = core19.SetMemoryUsageTargetLevel(level) {
+                        println!("[Memory] SetMemoryUsageTargetLevel({}) warning: {:?}", if low { "LOW" } else { "NORMAL" }, e);
+                    } else {
+                        println!("[Memory] WebView2 MemoryUsageTargetLevel -> {}", if low { "LOW" } else { "NORMAL" });
+                    }
+                }
+            }
+        }
+    });
+}
+
+#[cfg(not(target_os = "windows"))]
+fn set_webview_low_memory(_win: &WebviewWindow, _low: bool) {}
+
 fn trigger_webview_gc(app_handle: &tauri::AppHandle) {
     for label in ["main", "ytmusic"] {
         if let Some(win) = app_handle.get_webview_window(label) {
@@ -105,6 +137,13 @@ fn trigger_webview_gc(app_handle: &tauri::AppHandle) {
 
 #[tauri::command]
 fn compress_ram(app_handle: tauri::AppHandle) {
+    if let Some(yt_win) = app_handle.get_webview_window("ytmusic") {
+        let visible = yt_win.is_visible().unwrap_or(false);
+        let minimized = yt_win.is_minimized().unwrap_or(false);
+        if !visible || minimized {
+            set_webview_low_memory(&yt_win, true);
+        }
+    }
     trigger_webview_gc(&app_handle);
     compress_memory();
     println!("[Memory] Process working set trimmed and WebView2 JS GC triggered.");
@@ -124,22 +163,24 @@ fn get_lan_ip() -> String {
 
 pub fn show_player_window_internal(app_handle: &tauri::AppHandle) {
     if let Some(yt_win) = app_handle.get_webview_window("ytmusic") {
+        set_webview_low_memory(&yt_win, false);
         let _ = yt_win.set_always_on_top(false);
         let _ = yt_win.unminimize();
         let _ = yt_win.show();
         let _ = yt_win.set_focus();
         let _ = app_handle.emit("player-window-changed", true);
-        println!("[Player] YouTube Music window shown.");
+        println!("[Player] YouTube Music window shown (MemoryUsageTargetLevel -> NORMAL).");
     }
 }
 
 pub fn hide_player_window_internal(app_handle: &tauri::AppHandle) {
     if let Some(yt_win) = app_handle.get_webview_window("ytmusic") {
         let _ = yt_win.hide();
+        set_webview_low_memory(&yt_win, true);
         trigger_webview_gc(app_handle);
         compress_memory();
         let _ = app_handle.emit("player-window-changed", false);
-        println!("[Player] YouTube Music window hidden — RAM compressed!");
+        println!("[Player] YouTube Music window hidden — WebView2 set to LOW memory & RAM compressed!");
     }
 }
 
@@ -909,11 +950,29 @@ pub fn run() {
             }
 
             if let Some(yt_win) = app.get_webview_window("ytmusic") {
-                yt_win.on_window_event(move |event| {
-                    if let tauri::WindowEvent::CloseRequested { .. } = event {
+                // Start hidden ytmusic window in LOW memory mode until shown
+                if !yt_win.is_visible().unwrap_or(false) {
+                    set_webview_low_memory(&yt_win, true);
+                }
+                let yt_clone = yt_win.clone();
+                yt_win.on_window_event(move |event| match event {
+                    tauri::WindowEvent::CloseRequested { .. } => {
                         println!("[Window] ytmusic closed by user -> exiting application as requested.");
                         std::process::exit(0);
                     }
+                    tauri::WindowEvent::Resized(_) => {
+                        if yt_clone.is_minimized().unwrap_or(false) {
+                            set_webview_low_memory(&yt_clone, true);
+                        } else if yt_clone.is_visible().unwrap_or(false) {
+                            set_webview_low_memory(&yt_clone, false);
+                        }
+                    }
+                    tauri::WindowEvent::Focused(true) => {
+                        if yt_clone.is_visible().unwrap_or(false) && !yt_clone.is_minimized().unwrap_or(false) {
+                            set_webview_low_memory(&yt_clone, false);
+                        }
+                    }
+                    _ => {}
                 });
             }
 
